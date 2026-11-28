@@ -349,7 +349,10 @@
             const currentNight = new Date(checkInDate);
             currentNight.setDate(currentNight.getDate() + n);
             const bookedTonight = bookedRoomsByDate[formatDateLocal(currentNight)] || [];
-            bookedTonight.forEach(roomNo => locked.add(String(roomNo)));
+            // ชีตบางแถวกรอกหลายห้องในช่องเดียว เช่น "1 และ 2" จึงดึงเลขห้อง 1-10 ทุกตัวออกมาล็อก
+            bookedTonight.forEach(roomNo => (String(roomNo).match(/\d+/g) || [])
+                .filter(no => +no >= 1 && +no <= 10)
+                .forEach(no => locked.add(String(+no))));
         }
         return locked;
     }
