@@ -362,8 +362,13 @@ async function handleBookingResponse(raw){
             alert('❌ บันทึกไม่ได้: ' + (res.message || 'ห้องไม่ว่าง') + editNote + '\n\nกรุณาเลือกห้อง/วันที่ใหม่ แล้วกด "1. ตรวจสอบข้อมูล" อีกครั้ง');
             currentPayload = null; document.getElementById('sendLineBtn').style.display = 'none'; fetchBookedRooms(); return;
         }
-        if (res.code === 'EDIT_TARGET_NOT_FOUND') {
-            alert('❌ ' + res.message); exitEditMode(false); currentPayload = null; document.getElementById('sendLineBtn').style.display = 'none'; return;
+        // บิลเดิมไม่มีแล้ว / คำขอแก้ไขนี้เก่า (บิลต้นฉบับถูกแก้หรือยกเลิกโดยรายการอื่น) → ออกจากโหมดแก้ไข ไม่ให้กดซ้ำ
+        if (res.code === 'EDIT_TARGET_NOT_FOUND' || res.code === 'EDIT_SUPERSEDED') {
+            alert('❌ ' + (res.message || 'บิลเดิมเปลี่ยนไปแล้ว') + '\n\nออกจากโหมดแก้ไขแล้ว — เปิด "รายการจอง" เพื่อดูบิลฉบับล่าสุด');
+            exitEditMode(false); clearRequestId(); currentPayload = null;
+            document.getElementById('sendLineBtn').style.display = 'none'; document.getElementById('summaryResult').style.display = 'none';
+            switchMode('manage');
+            return;
         }
         alert('❌ บันทึกไม่สำเร็จ: ' + (res.message || res.code || 'หลังบ้านแจ้งข้อผิดพลาด') + editNote);
         setSendButton(res.retryable ? UNCERTAIN_RETRY_TEXT : '🚀 ยืนยันบันทึกอีกครั้ง', true);
