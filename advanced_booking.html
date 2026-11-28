@@ -225,6 +225,7 @@
         </div>
 
         <button class="btn-submit" id="btnSubmit" onclick="submitBooking()">ส่งคำขอจอง</button>
+        <div id="submitResult" role="status" aria-live="polite" style="display:none; margin-top:12px; padding:14px; border-radius:12px; font-size:14px; line-height:1.6; white-space:pre-line;"></div>
         <p class="submit-note">ทีมงานจะตรวจสอบรายละเอียดและติดต่อกลับเพื่อยืนยันการจองค่ะ</p>
     </main>
 </div>
@@ -623,9 +624,6 @@
 
         const btn = document.getElementById('btnSubmit');
         const psid = getPsid();
-        isSubmitting = true;
-        btn.innerText = "⌛ กำลังบันทึก...";
-        btn.disabled = true;
 
         const payload = {
             action: "advancedBooking", psid: psid,
@@ -637,33 +635,101 @@
             standardRoom: selections.std, jacuzziRoom: selections.jac, familyRoom: selections.fam, seaRoom: selections.sea,
             motorbike: false, bookingStatus: 'Pending'
         };
+        // รหัสคำขอผูกกับข้อมูลที่กรอก: กดส่งซ้ำด้วยข้อมูลเดิมหลังเน็ตหลุด หลังบ้านจะตอบรหัสอ้างอิงเดิม ไม่บันทึกซ้ำ
+        payload.requestId = advancedRequestIdFor(payload);
 
+        isSubmitting = true;
+        btn.innerText = "⌛ กำลังส่งคำขอ...";
+        btn.disabled = true;
+        showSubmitResult('', '');
+
+        // ส่งด้วย POST ครั้งเดียว ไม่ส่งซ้ำอัตโนมัติ และไม่ส่งผ่าน GET (ข้อมูลลูกค้าจะไปอยู่ใน URL)
+        let outcome;
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), SUBMIT_TIMEOUT_MS);
         try {
             const res = await fetch(APP_URL, {
                 method: 'POST',
                 body: JSON.stringify(payload),
-                headers: { "Content-Type": "text/plain;charset=utf-8" }
+                headers: { "Content-Type": "text/plain;charset=utf-8" },
+                signal: controller.signal
             });
-            if (!res.ok) throw new Error('http');
-            // ส่งด้วย POST ครั้งเดียว ไม่ส่งซ้ำผ่าน GET (ข้อมูลลูกค้าจะไปอยู่ใน URL และอาจเกิดการจองซ้ำ)
-            let result = null;
-            const text = await res.text();
-            if (text.trim()) {
-                try { result = JSON.parse(text); } catch (e) { result = null; }
-            }
-            if (result && (result.success === false || result.error || result.status === 'error')) throw new Error('backend');
+            outcome = interpretBookingResponse(res.ok, res.status, await res.text());
         } catch (err) {
-            alert("❌ ส่งข้อมูลไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่อีกครั้ง หรือติดต่อทางเพจค่ะ");
-            btn.innerText = "ส่งคำขอจอง";
-            btn.disabled = false;
-            isSubmitting = false;
+            outcome = { kind: 'uncertain', reason: err && err.name === 'AbortError' ? 'ระบบตอบช้าเกินไป' : 'การเชื่อมต่อขัดข้อง' };
+        } finally {
+            clearTimeout(timer);
+        }
+        isSubmitting = false;
+        renderBookingOutcome(outcome, !!psid);
+    }
+
+    const SUBMIT_TIMEOUT_MS = 30000;
+    const ADV_REQUEST_KEY = 'advancedBookingRequestId';
+    function advancedRequestIdFor(p) {
+        const c = Object.assign({}, p); delete c.requestId;
+        const str = JSON.stringify(c);
+        let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+        const fp = (h >>> 0).toString(36) + ':' + str.length; // เก็บแค่ hash ไม่เก็บข้อมูลลูกค้า
+        let saved = null; try { saved = JSON.parse(sessionStorage.getItem(ADV_REQUEST_KEY) || 'null'); } catch (e) {}
+        if (saved && saved.fp === fp && saved.id) return saved.id;
+        const id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+        try { sessionStorage.setItem(ADV_REQUEST_KEY, JSON.stringify({ id, fp })); } catch (e) {}
+        return id;
+    }
+
+    // สำเร็จ = JSON ที่ยืนยันว่ารับคำขอแล้ว + มีรหัสอ้างอิง เท่านั้น
+    // HTML / ค่าว่าง / JSON ผิดรูปแบบ / HTTP ผิดปกติ = ยังยืนยันผลไม่ได้
+    function interpretBookingResponse(ok, status, text) {
+        if (!ok) return { kind: 'uncertain', reason: 'ระบบตอบกลับผิดปกติ (HTTP ' + status + ')' };
+        const body = String(text || '').trim();
+        if (!body) return { kind: 'uncertain', reason: 'ระบบไม่ส่งผลลัพธ์กลับมา' };
+        let data;
+        try { data = JSON.parse(body); } catch (e) { return { kind: 'uncertain', reason: 'ระบบตอบกลับในรูปแบบที่อ่านไม่ได้' }; }
+        if (!data || typeof data !== 'object') return { kind: 'uncertain', reason: 'ระบบตอบกลับในรูปแบบที่อ่านไม่ได้' };
+        if (data.status === 'error') return { kind: data.retryable ? 'retry' : 'failed', message: String(data.message || 'ข้อมูลไม่ถูกต้อง') };
+        if (data.status === 'success' && data.received === true && typeof data.referenceId === 'string' && /^[A-Z0-9-]{6,32}$/.test(data.referenceId)) {
+            return { kind: 'received', referenceId: data.referenceId, roomConfirmed: data.roomConfirmed === true, messenger: (data.messenger && data.messenger.status) || 'unknown' };
+        }
+        return { kind: 'uncertain', reason: 'ระบบไม่ได้ยืนยันว่ารับคำขอแล้ว' };
+    }
+
+    function showSubmitResult(text, tone) {
+        const box = document.getElementById('submitResult');
+        if (!text) { box.style.display = 'none'; box.textContent = ''; return; }
+        const colors = { ok: ['#e8f5e9', '#1b5e20'], warn: ['#fff8e1', '#8a5a00'], error: ['#fdecea', '#a12622'] }[tone] || ['#f5f5f5', '#333'];
+        box.style.background = colors[0]; box.style.color = colors[1];
+        box.textContent = text; box.style.display = 'block';
+        // ให้เห็นรหัสอ้างอิง/สถานะบนมือถือ (ปุ่มส่งลอยอยู่ด้านล่างจอ)
+        if (box.scrollIntoView) box.scrollIntoView({ block: 'center' });
+    }
+
+    function renderBookingOutcome(outcome, hasPsid) {
+        const btn = document.getElementById('btnSubmit');
+        if (outcome.kind === 'received') {
+            let msg = '✅ ระบบรับคำขอจองแล้ว\nรหัสอ้างอิง: ' + outcome.referenceId +
+                '\nสถานะ: ' + (outcome.roomConfirmed ? 'ยืนยันห้องแล้ว' : 'รอแอดมินตรวจสอบและยืนยันห้อง (ยังไม่ใช่การยืนยันห้อง)');
+            if (outcome.messenger === 'sent') msg += '\n💬 ส่งสรุปคำขอในแชท Messenger แล้ว';
+            else if (hasPsid) msg += '\n⚠️ ยังส่งสรุปในแชทไม่ได้ กรุณาเก็บรหัสอ้างอิงนี้ไว้ แอดมินจะติดต่อกลับค่ะ';
+            else msg += '\n📞 เจ้าหน้าที่จะติดต่อกลับทางเบอร์โทรศัพท์ที่ระบุไว้ค่ะ';
+            showSubmitResult(msg, 'ok');
+            alert(msg);
+            try { sessionStorage.removeItem(ADV_REQUEST_KEY); } catch (e) {}
+            btn.innerText = '✅ ส่งคำขอแล้ว (' + outcome.referenceId + ')';
+            btn.disabled = true;
             return;
         }
-
-        alert(psid
-            ? "✅ แจ้งจองเรียบร้อย! ระบบส่งสรุปให้ในแชทแล้วค่ะ"
-            : "✅ แจ้งจองเรียบร้อย! เจ้าหน้าที่จะติดต่อกลับทางเบอร์โทรศัพท์ที่ระบุไว้ค่ะ");
-        location.reload();
+        if (outcome.kind === 'failed') {
+            const msg = '❌ ส่งคำขอไม่สำเร็จ: ' + outcome.message + '\nกรุณาตรวจสอบข้อมูลแล้วลองใหม่ หรือติดต่อทางแชทเพจค่ะ';
+            showSubmitResult(msg, 'error'); alert(msg);
+            btn.innerText = 'ส่งคำขอจอง'; btn.disabled = false;
+            return;
+        }
+        // uncertain / retry: ไม่ล้างฟอร์ม ไม่ส่งซ้ำเอง — กดซ้ำได้โดยใช้รหัสคำขอเดิม
+        const msg = '⚠️ ยังยืนยันผลไม่ได้' + (outcome.reason ? ' (' + outcome.reason + ')' : outcome.message ? ' (' + outcome.message + ')' : '') +
+            '\nระบบอาจได้รับคำขอแล้วหรือยังไม่ได้รับ\nกดส่งอีกครั้งได้ ระบบจะไม่บันทึกคำขอเดิมซ้ำ หรือแจ้งทางแชทเพจค่ะ';
+        showSubmitResult(msg, 'warn'); alert(msg);
+        btn.innerText = 'ส่งคำขอจองอีกครั้ง'; btn.disabled = false;
     }
 </script>
 </body>
