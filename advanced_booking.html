@@ -291,7 +291,12 @@
         if (!psid) return;
         nameInput.placeholder = 'กำลังดึงชื่อ...';
         try {
-            const r = await fetch(`${APP_URL}?action=getFBProfile&psid=${encodeURIComponent(psid)}`);
+            // ส่ง psid ใน body แบบ POST ไม่ใส่ใน URL (URL ถูกเก็บใน log/ประวัติเบราว์เซอร์ได้)
+            const r = await fetch(APP_URL, {
+                method: 'POST',
+                body: JSON.stringify({ action: 'getFBProfile', data: { psid } }),
+                headers: { "Content-Type": "text/plain;charset=utf-8" }
+            });
             const d = await r.json();
             if (d && d.name && !nameInput.value) nameInput.value = d.name;
         } catch (err) {
