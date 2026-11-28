@@ -272,7 +272,9 @@ function loadBookings(){
             const total = item.total == null ? '' : `<p><b>ยอดสุทธิ:</b> ฿${Number(item.total).toLocaleString()}</p>`;
             const groupKey = bookingActionArg(item.groupKey);
             const name = bookingActionArg(item.name || '-');
-            const contact = bookingActionArg(item.contact || '');
+            // ชีตเก็บเบอร์เป็นตัวเลข เลข 0 นำหน้าจึงหาย (0812345678 → 812345678) เติมคืนก่อนส่งเข้าฟอร์มแก้ไข
+            const contactValue = (typeof item.contact === 'number' && /^\d{8,9}$/.test(String(item.contact))) ? '0' + item.contact : (item.contact || '');
+            const contact = bookingActionArg(contactValue);
             const lineName = bookingActionArg(item.lineName || item.line || '');
             return `<div class="booking-card">
                 <h4>${escapeHtml(item.name || '-')}</h4>
