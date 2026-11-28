@@ -250,7 +250,8 @@ async function approveSlip(slipId, groupKey){
     } finally { clearTimeout(timer); }
     let j = null; try { j = JSON.parse(text); } catch (e) {}
     if (!ok || !j || typeof j !== 'object') return { ok: false, message: 'ยังยืนยันผลไม่ได้ (' + readableApiError(status, text) + ')' };
-    if (j.status === 'success' && j.slipId === slipId && j.slipStatus === 'อนุมัติแล้ว') return { ok: true, alreadyApproved: !!j.alreadyApproved };
+    if (j.status === 'success' && j.slipId === slipId && j.slipStatus === 'อนุมัติแล้ว' && String(j.bookingGroupKey || '') === String(groupKey)) return { ok: true, alreadyApproved: !!j.alreadyApproved };
+    if (j.status === 'success') return { ok: false, message: 'ยังยืนยันผลไม่ได้ (หลังบ้านสลิปตอบรหัสสลิป/รหัสบิลไม่ตรงกับที่ส่งไป)' };
     if (j.code === 'UNAUTHORIZED') sessionStorage.removeItem('slipAdminPin');
     const final = ['ALREADY_LINKED', 'SLIP_NOT_FOUND', 'SLIP_CANCELLED', 'INVALID_SLIP_ID', 'INVALID_GROUP_KEY'].includes(j.code);
     return { ok: false, final, message: j.message || j.code || 'หลังบ้านไม่ยืนยันการอนุมัติ' };
@@ -299,7 +300,7 @@ function renderSlipQueue(){
         box.appendChild(row);
     });
 }
-window.onload = function() { document.querySelectorAll('.mainRoomType').forEach(sel => handleRoomTypeChange(sel)); const pendingBooking = sessionStorage.getItem('pendingBooking'); if (pendingBooking) { let data = {}; try { data = JSON.parse(pendingBooking) || {}; } catch (e) { sessionStorage.removeItem('pendingBooking'); } if(data.name || data.custName) document.getElementById('custName').value = data.name || data.custName; if(data.phone || data.contactSource) document.getElementById('contactSource').value = data.phone || data.contactSource; if(data.line || data.lineName) { document.getElementById('bookingChannel').value = 'online'; toggleWalkinMode(); document.getElementById('lineName').value = data.line || data.lineName; } const slipUrl = safeSlipUrl(data.slip || data.slipUrl); const lineLabel = escapeHtml(data.line || data.lineName || '-'); renderSlipQueue(); if (data.slipId || data.rowId || slipUrl) document.getElementById('pendingSlipArea').innerHTML = `<div class="slip-preview-container" id="slipBox"><div style="flex:1;"><p style="margin:0; font-weight:bold; color:#d35400; font-size:14px;">📢 ข้อมูลรอการจอง (โอนสลิปแล้ว)</p><p style="margin:5px 0; font-size:11px; color:#666;">ส่งมาจาก Line: <b>${lineLabel}</b></p><button onclick="clearPendingData()" style="background:#e74c3c; color:white; border:none; padding:4px 8px; border-radius:5px; font-size:10px; cursor:pointer; margin-top:5px;">ล้างข้อมูลที่ค้างไว้</button></div><div>${slipUrl ? `<a href="${escapeHtml(slipUrl)}" target="_blank" rel="noopener noreferrer" style="background:#fff; border:2px solid #3498db; color:#3498db; padding:10px 15px; border-radius:12px; font-size:13px; font-weight:bold; text-decoration:none; display:inline-flex;">🖼️ คลิกเพื่อดูสลิป</a>` : '<span style="font-size:12px; color:#c0392b;">ไม่มีลิงก์สลิป</span>'}</div></div>`; } if(new URLSearchParams(window.location.search).get('mode') === 'manage') switchMode('manage'); renderSlipQueue(); };
+window.onload = function() { document.querySelectorAll('.mainRoomType').forEach(sel => handleRoomTypeChange(sel)); const pendingBooking = sessionStorage.getItem('pendingBooking'); if (pendingBooking) { let data = {}; try { data = JSON.parse(pendingBooking) || {}; } catch (e) { sessionStorage.removeItem('pendingBooking'); } if (data.mode === 'edit') { sessionStorage.removeItem('pendingBooking'); renderSlipQueue(); openBookingFromSlip(data.editGroupKey); return; } if(data.name || data.custName) document.getElementById('custName').value = data.name || data.custName; if(data.phone || data.contactSource) document.getElementById('contactSource').value = data.phone || data.contactSource; if(data.line || data.lineName) { document.getElementById('bookingChannel').value = 'online'; toggleWalkinMode(); document.getElementById('lineName').value = data.line || data.lineName; } const slipUrl = safeSlipUrl(data.slip || data.slipUrl); const lineLabel = escapeHtml(data.line || data.lineName || '-'); renderSlipQueue(); if (data.slipId || data.rowId || slipUrl) document.getElementById('pendingSlipArea').innerHTML = `<div class="slip-preview-container" id="slipBox"><div style="flex:1;"><p style="margin:0; font-weight:bold; color:#d35400; font-size:14px;">📢 ข้อมูลรอการจอง (โอนสลิปแล้ว)</p><p style="margin:5px 0; font-size:11px; color:#666;">ส่งมาจาก Line: <b>${lineLabel}</b></p><button onclick="clearPendingData()" style="background:#e74c3c; color:white; border:none; padding:4px 8px; border-radius:5px; font-size:10px; cursor:pointer; margin-top:5px;">ล้างข้อมูลที่ค้างไว้</button></div><div>${slipUrl ? `<a href="${escapeHtml(slipUrl)}" target="_blank" rel="noopener noreferrer" style="background:#fff; border:2px solid #3498db; color:#3498db; padding:10px 15px; border-radius:12px; font-size:13px; font-weight:bold; text-decoration:none; display:inline-flex;">🖼️ คลิกเพื่อดูสลิป</a>` : '<span style="font-size:12px; color:#c0392b;">ไม่มีลิงก์สลิป</span>'}</div></div>`; } if(new URLSearchParams(window.location.search).get('mode') === 'manage') switchMode('manage'); renderSlipQueue(); };
 function safeSlipUrl(value) { try { const u = new URL(String(value || '').trim()); return u.protocol === 'https:' ? u.href : ''; } catch (e) { return ''; } }
 function clearPendingData(){ sessionStorage.removeItem('pendingBooking'); const box=document.getElementById('pendingSlipArea'); if(box) box.innerHTML=''; }
 // ชีตบางแถวกรอกหลายห้องในช่องเดียว เช่น "1 และ 2" จึงแยกเลขห้อง 1-10 ทุกตัวออกมาเพื่อให้ล็อกห้องครบ
@@ -439,7 +440,7 @@ function loadBookings(){
             const groupKey = bookingActionArg(item.groupKey);
             const name = bookingActionArg(item.name || '-');
             // ชีตเก็บเบอร์เป็นตัวเลข เลข 0 นำหน้าจึงหาย (0812345678 → 812345678) เติมคืนก่อนส่งเข้าฟอร์มแก้ไข
-            const contactValue = (typeof item.contact === 'number' && /^\d{8,9}$/.test(String(item.contact))) ? '0' + item.contact : (item.contact || '');
+            const contactValue = restorePhone(item.contact);
             const contact = bookingActionArg(contactValue);
             const lineName = bookingActionArg(item.lineName || item.line || '');
             return `<div class="booking-card">
@@ -457,6 +458,28 @@ function loadBookings(){
         loading.style.display = 'none';
         container.innerHTML = '<p style="color:red;">โหลดข้อมูลไม่สำเร็จ: ' + escapeHtml(err.message) + '</p>';
     });
+}
+// ชีตเก่าเก็บเบอร์เป็นตัวเลข เลข 0 นำหน้าจึงหาย (0812345678 → 812345678) เติมคืนก่อนใส่ฟอร์ม
+function restorePhone(contact) {
+    return (typeof contact === 'number' && /^\d{8,9}$/.test(String(contact))) ? '0' + contact : (contact == null ? '' : String(contact));
+}
+// "แก้ไขบุ๊กกิ้ง" จากหน้าตรวจสอบการโอน: เปิดบิลที่ผูกกับสลิป (ฉบับล่าสุด) ในโหมดแก้ไขเท่านั้น
+// ถ้าไม่มีรหัสบิลหรือหาไม่เจอ ให้แอดมินเลือกบิลเดิมจากรายการ — ไม่เปิดฟอร์มสร้างบิลใหม่
+async function openBookingFromSlip(groupKey) {
+    const pickFromList = (reason) => {
+        alert('⚠️ ' + reason + '\n\nกรุณาเลือกบิลเดิมจาก "รายการจองปัจจุบัน" แล้วกด "✏️ แก้ไข"\n(ระบบยังไม่ได้เปิดฟอร์มสร้างบิลใหม่)');
+        switchMode('manage');
+    };
+    if (!/^\d{10,16}$/.test(String(groupKey || ''))) { pickFromList('สลิปนี้ยังไม่ได้ผูกกับบิล (อนุมัติจากระบบเก่า)'); return; }
+    let res;
+    try { res = await callAPI('findBooking', { groupKey: String(groupKey) }); }
+    catch (e) { pickFromList('เปิดบิลจากสลิปไม่สำเร็จ: ' + e.message); return; }
+    if (!res || res.status !== 'success' || !res.groupKey) {
+        pickFromList(res && res.code === 'NOT_FOUND' ? 'ไม่พบบิลที่ผูกกับสลิปนี้ (อาจถูกยกเลิกแล้ว)' : 'เปิดบิลจากสลิปไม่สำเร็จ (' + ((res && (res.message || res.code)) || 'หลังบ้านตอบไม่ถูกต้อง') + ')');
+        return;
+    }
+    if (res.edited) alert('ℹ️ บิลนี้ถูกแก้ไขมาก่อน ระบบเปิดฉบับล่าสุด (รหัสบิล ' + res.groupKey + ')');
+    editBooking(String(res.groupKey), String(res.name || '-'), restorePhone(res.contact), String(res.lineName || ''));
 }
 function editBooking(groupKey, custName, contact, lineName) {
     if(!confirm(`✏️ แก้ไขบิลของ ${custName}?\n\nบิลเดิมจะยังอยู่ จนกว่าจะกดยืนยันบันทึกฉบับแก้ไขสำเร็จ\nเลือกวันที่และห้องใหม่ได้ (ห้องเดิมของบิลนี้เลือกซ้ำได้)`)) return;

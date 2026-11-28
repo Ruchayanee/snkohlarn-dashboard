@@ -630,7 +630,8 @@
                         phone: row[3] ? row[3].toString().replace(/'/g, '') : '',
                         slipUrl: row[4] == null ? '' : String(row[4]),
                         status: row[5] == null ? '' : String(row[5]),
-                        slipId: row[6] == null ? '' : String(row[6])
+                        slipId: row[6] == null ? '' : String(row[6]),
+                        bookingGroupKey: row[7] == null ? '' : String(row[7])
                     })).reverse();
                     const displayData = limit === 'all' ? allItems : allItems.slice(0, limit);
                     loadMoreBtn.style.display = (limit !== 'all' && allItems.length > displayData.length) ? 'block' : 'none';
@@ -682,7 +683,7 @@
                             wrap.className = 'space-y-2';
                             wrap.innerHTML = '<span class="block text-emerald-600 font-bold text-xs">✅ อนุมัติแล้ว</span>';
                             wrap.appendChild(makeBtn('✏️ แก้ไขบุ๊กกิ้ง', 'bg-amber-500 text-white px-3 py-2 rounded-xl text-[11px] font-bold hover:bg-amber-600 shadow-md w-full',
-                                () => reopenApprovedBooking(item.custName, item.phone, item.lineName)));
+                                () => reopenApprovedBooking(item.bookingGroupKey)));
                             tdAction.appendChild(wrap);
                         } else if (item.status === 'ยกเลิก') {
                             tdAction.innerHTML = '<span class="text-rose-500 font-bold text-xs">❌ ยกเลิกแล้ว</span>';
@@ -727,8 +728,9 @@
             window.location.href = 'booking.html'; 
         }
 
-        function reopenApprovedBooking(name, phone, line) {
-            sessionStorage.setItem('pendingBooking', JSON.stringify({ name, phone, line }));
+        // เปิดบิลเดิมที่ผูกกับสลิปในโหมดแก้ไข (ส่งแค่รหัสบิล) — ถ้ายังไม่ผูก หน้า Booking จะให้เลือกบิลเดิมจากรายการ
+        function reopenApprovedBooking(bookingGroupKey) {
+            sessionStorage.setItem('pendingBooking', JSON.stringify({ mode: 'edit', editGroupKey: bookingGroupKey || '' }));
             window.location.href = 'booking.html';
         }
 
