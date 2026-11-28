@@ -621,7 +621,7 @@
                         return;
                     }
 
-                    // rowId อ้างอิงลำดับแถวจริงในชีต (แถว 1 = หัวตาราง) จึงคำนวณก่อนเรียงใหม่
+                    // slipId = รหัสสลิปถาวรจากหลังบ้าน (คอลัมน์ที่ 7) ไม่เปลี่ยนเมื่อเรียง/ลบแถว — ใช้แทนเลขแถว
                     // แสดงรายการใหม่ล่าสุดก่อน เพื่อไม่ให้รายการใหม่ตกหล่นเมื่อเกิน limit
                     const allItems = rawData.map((row, index) => ({
                         date: row[0],
@@ -630,7 +630,7 @@
                         phone: row[3] ? row[3].toString().replace(/'/g, '') : '',
                         slipUrl: row[4] == null ? '' : String(row[4]),
                         status: row[5] == null ? '' : String(row[5]),
-                        rowId: index + 2
+                        slipId: row[6] == null ? '' : String(row[6])
                     })).reverse();
                     const displayData = limit === 'all' ? allItems : allItems.slice(0, limit);
                     loadMoreBtn.style.display = (limit !== 'all' && allItems.length > displayData.length) ? 'block' : 'none';
@@ -688,7 +688,7 @@
                             tdAction.innerHTML = '<span class="text-rose-500 font-bold text-xs">❌ ยกเลิกแล้ว</span>';
                         } else {
                             tdAction.appendChild(makeBtn('📝 จัดการการจอง', 'bg-blue-600 text-white px-3 py-2 rounded-xl text-[11px] font-bold hover:bg-blue-700 shadow-md w-full',
-                                () => goToBooking(item.custName, item.phone, item.lineName, safeSlip, item.rowId)));
+                                () => goToBooking(item.custName, item.phone, item.lineName, safeSlip, item.slipId)));
                         }
 
                         tr.append(tdDate, tdName, tdPhone, tdSlip, tdAction);
@@ -721,8 +721,8 @@
             return isNaN(d.getTime()) ? String(value || '-') : d.toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' });
         }
 
-        function goToBooking(name, phone, line, slip, rowId) {
-            const bookingPackage = { name: name, phone: phone, line: line, slip: slip, rowId: rowId };
+        function goToBooking(name, phone, line, slip, slipId) {
+            const bookingPackage = { name: name, phone: phone, line: line, slip: slip, slipId: slipId };
             sessionStorage.setItem('pendingBooking', JSON.stringify(bookingPackage));
             window.location.href = 'booking.html'; 
         }
