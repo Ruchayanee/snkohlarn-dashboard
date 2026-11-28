@@ -754,7 +754,7 @@
                 let statusHTML = remaining <= 0 ? '<span class="bg-rose-100 text-rose-600 px-3 py-1 rounded-full text-xs font-bold">หมด 🔴</span>' : remaining <= reorderPoint ? '<span class="bg-amber-100 text-amber-600 px-3 py-1 rounded-full text-xs font-bold">ใกล้หมด 🟡</span>' : '<span class="bg-emerald-100 text-emerald-600 px-3 py-1 rounded-full text-xs font-bold">ปกติ 🟢</span>';
                 const tr = document.createElement('tr');
                 tr.className = 'border-b border-slate-100 hover:bg-slate-50';
-                tr.innerHTML = `<td class="p-4 font-medium text-sm">${itemName} <span class="text-[10px] text-slate-400">(${unit})</span></td><td class="p-4 text-center font-bold">${remaining}</td><td class="p-4 text-center text-slate-400 text-xs">${reorderPoint}</td><td class="p-4 text-center">${statusHTML}</td>`;
+                tr.innerHTML = `<td class="p-4 font-medium text-sm">${escapeSlipText(itemName)} <span class="text-[10px] text-slate-400">(${escapeSlipText(unit)})</span></td><td class="p-4 text-center font-bold">${remaining}</td><td class="p-4 text-center text-slate-400 text-xs">${reorderPoint}</td><td class="p-4 text-center">${statusHTML}</td>`;
                 tbody.appendChild(tr);
                 if (remaining <= reorderPoint) alertItems.push(itemName);
             });
@@ -916,10 +916,10 @@
             tbody.innerHTML = visible.map(item => `
                 <tr class="border-t border-slate-100 hover:bg-slate-50">
                     <td class="p-3 whitespace-nowrap">${formatExpenseHistoryDate(item.dateKey)}</td>
-                    <td class="p-3"><span class="inline-flex px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold">${item.category}</span></td>
+                    <td class="p-3"><span class="inline-flex px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold">${escapeSlipText(item.category)}</span></td>
                     <td class="p-3 text-right font-bold text-rose-600">${item.amount.toLocaleString()} ฿</td>
-                    <td class="p-3 text-slate-600">${item.detail}</td>
-                    <td class="p-3 text-xs text-slate-500">${item.note}</td>
+                    <td class="p-3 text-slate-600">${escapeSlipText(item.detail)}</td>
+                    <td class="p-3 text-xs text-slate-500">${escapeSlipText(item.note)}</td>
                 </tr>
             `).join('');
         }
