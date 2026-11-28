@@ -609,7 +609,7 @@
                     const res = await response.json();
                     
                     if (res.status !== "success") {
-                        tbody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-rose-500">เกิดข้อผิดพลาด: ${res.message}</td></tr>`;
+                        tbody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-rose-500">เกิดข้อผิดพลาด: ${escapeSlipText(res.message)}</td></tr>`;
                         return;
                     }
 
@@ -621,38 +621,77 @@
                         return;
                     }
 
-                    // กรองข้อมูลตาม limit ถ้ามี
-                    const displayData = limit === 'all' ? rawData : rawData.slice(0, limit);
+                    // rowId อ้างอิงลำดับแถวจริงในชีต (แถว 1 = หัวตาราง) จึงคำนวณก่อนเรียงใหม่
+                    // แสดงรายการใหม่ล่าสุดก่อน เพื่อไม่ให้รายการใหม่ตกหล่นเมื่อเกิน limit
+                    const allItems = rawData.map((row, index) => ({
+                        date: row[0],
+                        lineName: row[1] == null ? '' : String(row[1]),
+                        custName: row[2] == null ? '' : String(row[2]),
+                        phone: row[3] ? row[3].toString().replace(/'/g, '') : '',
+                        slipUrl: row[4] == null ? '' : String(row[4]),
+                        status: row[5] == null ? '' : String(row[5]),
+                        rowId: index + 2
+                    })).reverse();
+                    const displayData = limit === 'all' ? allItems : allItems.slice(0, limit);
+                    loadMoreBtn.style.display = (limit !== 'all' && allItems.length > displayData.length) ? 'block' : 'none';
 
-                    displayData.forEach((row, index) => {
-                        const item = {
-                            date: row[0],
-                            lineName: row[1],
-                            custName: row[2],
-                            phone: row[3] ? row[3].toString().replace(/'/g, '') : '', 
-                            slipUrl: row[4],
-                            status: row[5],
-                            rowId: index + 2
-                        };
-
-                        let actionButton = '';
-                        if (item.status === 'อนุมัติแล้ว') {
-                            const lineName = encodeURIComponent(item.lineName || '');
-                            const custName = encodeURIComponent(item.custName || '');
-                            const phone = encodeURIComponent(item.phone || '');
-                            actionButton = `<div class="space-y-2">
-                                <span class="block text-emerald-600 font-bold text-xs">✅ อนุมัติแล้ว</span>
-                                <button onclick="reopenApprovedBooking(decodeURIComponent('${custName}'), decodeURIComponent('${phone}'), decodeURIComponent('${lineName}'))" class="bg-amber-500 text-white px-3 py-2 rounded-xl text-[11px] font-bold hover:bg-amber-600 shadow-md w-full">✏️ แก้ไขบุ๊กกิ้ง</button>
-                            </div>`;
-                        } else if (item.status === 'ยกเลิก') {
-                            actionButton = '<span class="text-rose-500 font-bold text-xs">❌ ยกเลิกแล้ว</span>';
-                        } else {
-                            actionButton = `<button onclick="goToBooking('${item.custName}', '${item.phone}', '${item.lineName}', '${item.slipUrl}', '${item.rowId}')" class="bg-blue-600 text-white px-3 py-2 rounded-xl text-[11px] font-bold hover:bg-blue-700 shadow-md w-full">📝 จัดการการจอง</button>`;
-                        }
-
+                    displayData.forEach(item => {
                         const tr = document.createElement('tr');
                         tr.className = "border-b border-slate-100 hover:bg-slate-50";
-                        tr.innerHTML = `<td class="p-4 text-xs text-slate-500">${new Date(item.date).toLocaleString('th-TH')}</td><td class="p-4 font-bold text-sm text-slate-700">${item.custName}<br><span class="text-[10px] text-slate-400 font-normal">Line: ${item.lineName}</span></td><td class="p-4 text-sm text-slate-600">${item.phone}</td><td class="p-4 text-center"><a href="${item.slipUrl}" target="_blank" class="text-blue-500 underline text-xs font-bold">เปิดสลิป</a></td><td class="p-4 text-center" style="width: 120px;">${actionButton}</td>`;
+
+                        const tdDate = document.createElement('td');
+                        tdDate.className = 'p-4 text-xs text-slate-500';
+                        tdDate.textContent = formatSlipDate(item.date);
+
+                        const tdName = document.createElement('td');
+                        tdName.className = 'p-4 font-bold text-sm text-slate-700';
+                        tdName.append(item.custName || '-', document.createElement('br'));
+                        const lineSpan = document.createElement('span');
+                        lineSpan.className = 'text-[10px] text-slate-400 font-normal';
+                        lineSpan.textContent = 'Line: ' + (item.lineName || '-');
+                        tdName.appendChild(lineSpan);
+
+                        const tdPhone = document.createElement('td');
+                        tdPhone.className = 'p-4 text-sm text-slate-600';
+                        tdPhone.textContent = item.phone || '-';
+
+                        const tdSlip = document.createElement('td');
+                        tdSlip.className = 'p-4 text-center';
+                        const safeSlip = safeHttpsUrl(item.slipUrl);
+                        if (safeSlip) {
+                            const a = document.createElement('a');
+                            a.href = safeSlip; a.target = '_blank'; a.rel = 'noopener noreferrer';
+                            a.className = 'text-blue-500 underline text-xs font-bold';
+                            a.textContent = 'เปิดสลิป';
+                            tdSlip.appendChild(a);
+                        } else {
+                            tdSlip.innerHTML = '<span class="text-xs text-rose-500">ไม่มีลิงก์สลิป</span>';
+                        }
+
+                        const tdAction = document.createElement('td');
+                        tdAction.className = 'p-4 text-center';
+                        tdAction.style.width = '120px';
+                        const makeBtn = (label, cls, onClick) => {
+                            const b = document.createElement('button');
+                            b.type = 'button'; b.className = cls; b.textContent = label;
+                            b.addEventListener('click', onClick);
+                            return b;
+                        };
+                        if (item.status === 'อนุมัติแล้ว') {
+                            const wrap = document.createElement('div');
+                            wrap.className = 'space-y-2';
+                            wrap.innerHTML = '<span class="block text-emerald-600 font-bold text-xs">✅ อนุมัติแล้ว</span>';
+                            wrap.appendChild(makeBtn('✏️ แก้ไขบุ๊กกิ้ง', 'bg-amber-500 text-white px-3 py-2 rounded-xl text-[11px] font-bold hover:bg-amber-600 shadow-md w-full',
+                                () => reopenApprovedBooking(item.custName, item.phone, item.lineName)));
+                            tdAction.appendChild(wrap);
+                        } else if (item.status === 'ยกเลิก') {
+                            tdAction.innerHTML = '<span class="text-rose-500 font-bold text-xs">❌ ยกเลิกแล้ว</span>';
+                        } else {
+                            tdAction.appendChild(makeBtn('📝 จัดการการจอง', 'bg-blue-600 text-white px-3 py-2 rounded-xl text-[11px] font-bold hover:bg-blue-700 shadow-md w-full',
+                                () => goToBooking(item.custName, item.phone, item.lineName, safeSlip, item.rowId)));
+                        }
+
+                        tr.append(tdDate, tdName, tdPhone, tdSlip, tdAction);
                         tbody.appendChild(tr);
                     });
                 } else {
@@ -660,8 +699,26 @@
                     tbody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-rose-500">การเชื่อมต่อขัดข้อง (Backend Error)<br><span class="text-xs text-slate-400">กรุณาตรวจสอบการตั้งค่า Google Apps Script</span></td></tr>`;
                 }
             } catch (err) {
-                tbody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-rose-500">ไม่สามารถเชื่อมต่อฐานข้อมูลได้<br><span class="text-xs text-slate-400">${err}</span></td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-rose-500">ไม่สามารถเชื่อมต่อฐานข้อมูลได้<br><span class="text-xs text-slate-400">${escapeSlipText(err && err.message || err)}</span></td></tr>`;
             }
+        }
+
+        function escapeSlipText(value) {
+            return String(value == null ? '' : value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        function safeHttpsUrl(value) {
+            try {
+                const u = new URL(String(value || '').trim());
+                return u.protocol === 'https:' ? u.href : '';
+            } catch (e) { return ''; }
+        }
+
+        // ชีตส่งวันที่มาเป็น "d/m/yyyy, HH:mm:ss" ซึ่ง new Date() อ่านไม่ได้ (Invalid Date)
+        function formatSlipDate(value) {
+            const m = String(value || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4}),?\s*(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+            let d = m ? new Date(+m[3], +m[2] - 1, +m[1], +m[4], +m[5], +(m[6] || 0)) : new Date(value);
+            return isNaN(d.getTime()) ? String(value || '-') : d.toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' });
         }
 
         function goToBooking(name, phone, line, slip, rowId) {
