@@ -633,6 +633,7 @@
                         slipId: row[6] == null ? '' : String(row[6]),
                         bookingGroupKey: row[7] == null ? '' : String(row[7])
                     })).reverse();
+                    markPossibleDuplicates(allItems);
                     const displayData = limit === 'all' ? allItems : allItems.slice(0, limit);
                     loadMoreBtn.style.display = (limit !== 'all' && allItems.length > displayData.length) ? 'block' : 'none';
 
@@ -651,6 +652,12 @@
                         lineSpan.className = 'text-[10px] text-slate-400 font-normal';
                         lineSpan.textContent = 'Line: ' + (item.lineName || '-');
                         tdName.appendChild(lineSpan);
+                        if (item.possibleDuplicate && item.status === 'รอการตรวจสอบ') {
+                            const warn = document.createElement('span');
+                            warn.className = 'block mt-1 text-[11px] font-bold text-amber-700 bg-amber-100 rounded-lg px-2 py-1';
+                            warn.textContent = '⚠️ อาจซ้ำ: ลูกค้าคนนี้แจ้งโอนอีกรายการเมื่อ ' + formatSlipDate(item.possibleDuplicate.date) + ' — เปิดสลิปเทียบก่อน';
+                            tdName.appendChild(warn);
+                        }
 
                         const tdPhone = document.createElement('td');
                         tdPhone.className = 'p-4 text-sm text-slate-600';
@@ -688,8 +695,16 @@
                         } else if (item.status === 'ยกเลิก') {
                             tdAction.innerHTML = '<span class="text-rose-500 font-bold text-xs">❌ ยกเลิกแล้ว</span>';
                         } else {
-                            tdAction.appendChild(makeBtn('📝 จัดการการจอง', 'bg-blue-600 text-white px-3 py-2 rounded-xl text-[11px] font-bold hover:bg-blue-700 shadow-md w-full',
+                            const wrap = document.createElement('div');
+                            wrap.className = 'space-y-2';
+                            wrap.appendChild(makeBtn('📝 จัดการการจอง', 'bg-blue-600 text-white px-3 py-2 rounded-xl text-[11px] font-bold hover:bg-blue-700 shadow-md w-full',
                                 () => goToBooking(item.custName, item.phone, item.lineName, safeSlip, item.slipId)));
+                            if (item.slipId) {
+                                const dupBtn = makeBtn('🗑️ สลิปซ้ำ', 'bg-white border border-rose-300 text-rose-600 px-3 py-2 rounded-xl text-[11px] font-bold hover:bg-rose-50 w-full',
+                                    () => markSlipDuplicate(item, dupBtn));
+                                wrap.appendChild(dupBtn);
+                            }
+                            tdAction.appendChild(wrap);
                         }
 
                         tr.append(tdDate, tdName, tdPhone, tdSlip, tdAction);
@@ -716,6 +731,68 @@
         }
 
         // ชีตส่งวันที่มาเป็น "d/m/yyyy, HH:mm:ss" ซึ่ง new Date() อ่านไม่ได้ (Invalid Date)
+        function parseSlipDate(value) {
+            const m = String(value || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4}),?\s*(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+            const d = m ? new Date(+m[3], +m[2] - 1, +m[1], +m[4], +m[5], +(m[6] || 0)) : new Date(value);
+            return isNaN(d.getTime()) ? null : d;
+        }
+
+        // ลูกค้าคนเดียวกัน (เบอร์ หรือชื่อ LINE ตรงกัน) แจ้งโอนห่างกันไม่เกิน 30 นาที → ติดป้าย "อาจซ้ำ" (แค่เตือน ไม่เปลี่ยนข้อมูล)
+        const POSSIBLE_DUP_WINDOW_MS = 30 * 60 * 1000;
+        function markPossibleDuplicates(items) {
+            const digits = v => String(v || '').replace(/\D/g, '');
+            const norm = v => String(v || '').replace(/\s+/g, '').toLowerCase();
+            items.forEach(a => {
+                a.possibleDuplicate = null;
+                const ta = parseSlipDate(a.date);
+                if (!ta || a.status === 'ยกเลิก') return;
+                const match = items.find(b => {
+                    if (b === a || b.status === 'ยกเลิก') return false;
+                    const tb = parseSlipDate(b.date);
+                    if (!tb || Math.abs(ta - tb) > POSSIBLE_DUP_WINDOW_MS) return false;
+                    const samePhone = digits(a.phone).length >= 9 && digits(a.phone) === digits(b.phone);
+                    const sameLine = norm(a.lineName) && norm(a.lineName) === norm(b.lineName);
+                    return samePhone || sameLine;
+                });
+                if (match) a.possibleDuplicate = match;
+            });
+        }
+
+        // ทำเครื่องหมายว่าสลิปซ้ำ → สถานะ "ยกเลิก" (POST + PIN แอดมิน, ใช้ slipId ไม่ใช้เลขแถว, ไม่มีข้อมูลลูกค้าใน URL)
+        let markingDuplicate = false;
+        async function markSlipDuplicate(item, btn) {
+            if (markingDuplicate) return;
+            if (!confirm('ยืนยันว่าสลิปนี้ส่งซ้ำ?\n\nรายการนี้จะเปลี่ยนเป็น "ยกเลิก" และจะไม่สร้างการจอง\nเวลาแจ้งโอน: ' + formatSlipDate(item.date))) return;
+            let pin = sessionStorage.getItem('slipAdminPin');
+            if (!pin) {
+                pin = (prompt('กรอก PIN แอดมิน') || '').trim();
+                if (!pin) return;
+                sessionStorage.setItem('slipAdminPin', pin);
+            }
+            markingDuplicate = true;
+            const oldText = btn.textContent;
+            btn.disabled = true; btn.textContent = '⏳ กำลังบันทึก...';
+            try {
+                const r = await fetch(BACKEND_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ action: 'cancelSlip', data: { slipId: item.slipId, reason: 'duplicate', adminPin: pin } }) });
+                const text = await r.text();
+                let j = null; try { j = JSON.parse(text); } catch (e) {}
+                if (r.ok && j && j.status === 'success' && j.slipId === item.slipId && j.slipStatus === 'ยกเลิก') {
+                    alert('✅ ทำเครื่องหมายสลิปซ้ำแล้ว (สถานะ: ยกเลิก)');
+                    await loadPendingOrders();
+                    return;
+                }
+                if (j && j.code === 'UNAUTHORIZED') sessionStorage.removeItem('slipAdminPin');
+                const msg = (j && (j.message || j.code)) || (r.status === 405 ? 'หลังบ้านสลิปยังไม่รองรับคำสั่งนี้ (ต้อง deploy เวอร์ชันใหม่)' : 'หลังบ้านไม่ยืนยันผล');
+                alert('❌ ทำเครื่องหมายไม่สำเร็จ: ' + msg);
+            } catch (e) {
+                alert('❌ เชื่อมต่อหลังบ้านสลิปไม่ได้ ลองใหม่อีกครั้ง');
+            } finally {
+                markingDuplicate = false;
+                if (document.body.contains(btn)) { btn.disabled = false; btn.textContent = oldText; }
+            }
+        }
+
         function formatSlipDate(value) {
             const m = String(value || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4}),?\s*(\d{1,2}):(\d{2})(?::(\d{2}))?/);
             let d = m ? new Date(+m[3], +m[2] - 1, +m[1], +m[4], +m[5], +(m[6] || 0)) : new Date(value);
