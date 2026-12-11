@@ -116,11 +116,11 @@
 </head>
 <body>
 <div class="wrap">
-    <div id="status" class="loading">⏳ กำลังเปิดเมนู...</div>
+    <div id="status" class="loading hidden"></div>
 
     <!-- ขั้น 1: เลือกเมนูจากโปสเตอร์ -->
-    <div id="menuStep" class="hidden">
-        <div id="stayNotice" class="chips"></div>
+    <div id="menuStep">
+        <div id="stayNotice" class="chips"><div class="chip">⏳ กำลังโหลดเมนู...</div></div>
         <div class="poster" id="poster" style="margin-top:12px">
             <img src="cafe-img/menu.jpg" alt="เมนู Cafe Khunnay" id="posterImg">
         </div>
@@ -283,32 +283,58 @@ async function api(action, data) {
     return j;
 }
 
+// เปิดหน้า: แสดงโปสเตอร์ทันที (เมนูล่าสุดที่จำไว้ในเครื่อง) แล้วค่อยยืนยันตัวตน LINE + โหลดข้อมูลจริงเบื้องหลัง
+const MENU_CACHE_KEY = 'cafeMenuCache_v1';
+let menuKnown = false, ready = false;
+function readMenuCache() { try { const j = JSON.parse(localStorage.getItem(MENU_CACHE_KEY) || 'null'); return j && Array.isArray(j.menu) ? j.menu : null; } catch (e) { return null; } }
+function saveMenuCache(m) { try { localStorage.setItem(MENU_CACHE_KEY, JSON.stringify({ menu: m, at: Date.now() })); } catch (e) {} }
+
 async function start() {
-    if (!CAFE_LIFF_ID) { setStatus('หน้านี้ยังไม่ได้ตั้งค่า LIFF กรุณาแจ้งพนักงาน', 'err'); return; }
+    const cached = readMenuCache();
+    if (cached) { menu = cached; menuKnown = true; }
+    setStatus('');
+    renderNotice(null);
+    renderMenu();
+    showStep('menu');
+    if (!CAFE_LIFF_ID) { failLoad('หน้านี้ยังไม่ได้ตั้งค่า LIFF กรุณาแจ้งพนักงาน'); return; }
     try {
         await liff.init({ liffId: CAFE_LIFF_ID });
         if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
         idToken = liff.getIDToken() || '';
-    } catch (e) { setStatus('เปิดผ่าน LINE ไม่สำเร็จ กรุณาเปิดจากเมนูในแชท LINE ของรีสอร์ต', 'err'); return; }
+    } catch (e) { failLoad('เปิดผ่าน LINE ไม่สำเร็จ กรุณาเปิดจากเมนูในแชท LINE ของรีสอร์ต'); return; }
     await loadInit();
+}
+function failLoad(msg) {
+    if (menuKnown) { renderNotice(null, msg); return; }
+    setStatus(msg, 'err'); $('menuStep').classList.add('hidden'); $('cartbar').classList.add('hidden');
 }
 
 async function loadInit() {
-    setStatus('⏳ กำลังเปิดเมนู...');
+    ready = false; updateCart();
     let res;
-    try { res = await api('cafeInit'); } catch (e) { setStatus(e.message, 'err'); return; }
-    if (res.status !== 'success') { setStatus(res.message || 'เปิดเมนูไม่สำเร็จ', 'err'); return; }
-    menu = res.menu || []; stay = res.stay || null; cafeOpen = res.open !== false;
+    try { res = await api('cafeInit'); } catch (e) { failLoad(e.message); return; }
+    if (res.status !== 'success') { failLoad(res.message || 'เปิดเมนูไม่สำเร็จ'); return; }
+    menu = res.menu || []; stay = res.stay || null; cafeOpen = res.open !== false; menuKnown = true; ready = true;
+    saveMenuCache(menu);
     setStatus('');
     renderNotice(res);
     renderMenu();
     renderOrders(res.orders || []);
-    showStep('menu');
+    if (!$('doneStep').classList.contains('hidden')) showStep('menu'); // กด "สั่งเพิ่ม" หลังส่งสลิป
+    $('cartbar').classList.toggle('hidden', $('menuStep').classList.contains('hidden') || !cafeOpen);
+    // การ์ดที่เปิดค้างระหว่างโหลด: ผูกกับจุดใหม่บนโปสเตอร์
+    if (sel && !$('sheet').classList.contains('hidden')) {
+        const fresh = menu.find(x => x.id === sel.m.id), sp = $('spot-' + sel.m.id);
+        if (fresh) { sel.m = fresh; $('pPrice').textContent = baht(fresh.price); refreshAdd(); }
+        if (sp) { sel.spot = sp; liftSpot(sp, sel.m); }
+    }
 }
 
-function renderNotice(res) {
+function renderNotice(res, errMsg) {
     const box = $('stayNotice'); box.textContent = '';
     const add = (cls, text) => { const d = document.createElement('div'); d.className = 'chip ' + cls; d.textContent = text; box.appendChild(d); };
+    if (errMsg) { add('err', errMsg); return; }
+    if (!res) { add('', menuKnown ? '👆 แตะที่แก้วเพื่อเลือกเมนู' : '⏳ กำลังโหลดเมนู...'); return; }
     if (!cafeOpen) add('warn', '⏰ ตอนนี้คาเฟ่ปิดรับออเดอร์' + (res.hours ? ' (เปิด ' + res.hours + ' น.)' : '') + ' ดูเมนูไว้ก่อนได้ค่ะ');
     else if (!res.payReady) add('err', 'ร้านยังไม่ได้ตั้งค่าการชำระเงิน กรุณาแจ้งพนักงาน');
     if (stay) add('stay', '🏡 คุณพักห้อง ' + stay.rooms.join(', ') + ' · ส่งถึงห้องได้');
@@ -319,6 +345,7 @@ function pct(box) { return { left: box[0] / POSTER_W * 100, top: box[1] / POSTER
 function renderMenu() {
     const poster = $('poster');
     poster.querySelectorAll('.spot').forEach(e => e.remove());
+    if (!menuKnown) return; // ยังไม่รู้ว่าเมนูไหนเปิดขาย — โชว์รูปโปสเตอร์ไปก่อน
     const byId = {}; menu.forEach(m => { byId[m.id] = m; });
     Object.keys(SPOTS).forEach(code => {
         const sp = SPOTS[code], m = byId[code];
@@ -380,13 +407,16 @@ function openItem(m, spotEl) {
     $('backdrop').classList.remove('hidden'); requestAnimationFrame(() => $('backdrop').classList.add('show'));
     sheet.scrollTop = 0;
     if (spotEl && SPOTS[m.id]) {
-        const lift = spotEl.querySelector('.lift');
-        if (lift && !lift.style.maskImage && m.image) { const u = `url("${cupImg(m.image)}")`; lift.style.webkitMaskImage = u; lift.style.maskImage = u; } // โหลดรูปเฉพาะตอนแตะ
-        spotEl.classList.add('lifted');
+        liftSpot(spotEl, m);
         const sp = SPOTS[m.id];
         fly($('pImg'), screenRect(spotEl, pieceBox(sp.cup)), 'w');
         fly($('pName'), screenRect(spotEl, sp.label), 'h');
     }
+}
+function liftSpot(spotEl, m) {
+    const lift = spotEl.querySelector('.lift');
+    if (lift && !lift.style.maskImage && m.image) { const u = `url("${cupImg(m.image)}")`; lift.style.webkitMaskImage = u; lift.style.maskImage = u; } // โหลดรูปเฉพาะตอนแตะ
+    spotEl.classList.add('lifted');
 }
 function closeItem() {
     const sheet = $('sheet'); if (sheet.classList.contains('hidden')) return;
@@ -456,7 +486,8 @@ function updateCart() {
     const lines = cartLines();
     const count = lines.reduce((s, l) => s + l.qty, 0), total = lines.reduce((s, l) => s + l.qty * l.price, 0);
     $('cartCount').textContent = count + ' แก้ว'; $('cartTotal').textContent = baht(total);
-    $('cartBtn').disabled = !count || !cafeOpen;
+    $('cartBtn').disabled = !count || !cafeOpen || !ready;
+    $('cartBtn').textContent = ready ? 'สั่งเลย' : '⏳ รอสักครู่';
     // ตัวเลขจำนวนบนแก้วในโปสเตอร์
     document.querySelectorAll('.spot .cnt').forEach(e => e.remove());
     const per = {}; lines.forEach(l => { per[l.id] = (per[l.id] || 0) + l.qty; });
