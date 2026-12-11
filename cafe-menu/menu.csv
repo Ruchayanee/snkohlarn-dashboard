@@ -1,0 +1,14 @@
+﻿order,code,name_en,name_th,category,price_thb,hot_or_iced,image
+1,CP,Cappuccino,คาปูชิโน่,กาแฟ,125,yes,https://ruchayanee.github.io/snkohlarn-dashboard/cafe-menu/images/CP-cappuccino.jpg
+2,LT,Latte,ลาเต้,กาแฟ,125,yes,https://ruchayanee.github.io/snkohlarn-dashboard/cafe-menu/images/LT-latte.jpg
+3,AM,Americano,อเมริกาโน่,กาแฟ,95,yes,https://ruchayanee.github.io/snkohlarn-dashboard/cafe-menu/images/AM-americano.jpg
+4,MO,Mocha,มอคค่า,กาแฟ,125,yes,https://ruchayanee.github.io/snkohlarn-dashboard/cafe-menu/images/MO-mocha.jpg
+5,ES,Espresso,เอสเปรสโซ่,กาแฟ,120,yes,https://ruchayanee.github.io/snkohlarn-dashboard/cafe-menu/images/ES-espresso.jpg
+6,CM,Caramel Macchiato,คาราเมลมัคคิอาโต้,กาแฟ,125,yes,https://ruchayanee.github.io/snkohlarn-dashboard/cafe-menu/images/CM-caramel-macchiato.jpg
+7,TM,Thai Milk Tea,ชาไทย,ชา,85,yes,https://ruchayanee.github.io/snkohlarn-dashboard/cafe-menu/images/TM-thai-milk-tea.jpg
+8,GT,Green Tea,ชาเขียว,ชา,85,yes,https://ruchayanee.github.io/snkohlarn-dashboard/cafe-menu/images/GT-green-tea.jpg
+9,LM,Lemonade,ชามะนาว,ชา,85,yes,https://ruchayanee.github.io/snkohlarn-dashboard/cafe-menu/images/LM-lemonade.jpg
+10,ML,Matcha Latte,มัทฉะลาเต้,ชา,140,yes,https://ruchayanee.github.io/snkohlarn-dashboard/cafe-menu/images/ML-matcha-latte.jpg
+11,PS,Plum Soda,บ๊วยโซดา,โซดา,85,no,https://ruchayanee.github.io/snkohlarn-dashboard/cafe-menu/images/PS-plum-soda.jpg
+12,PC,Peach Soda,พีชโซดา,โซดา,120,no,https://ruchayanee.github.io/snkohlarn-dashboard/cafe-menu/images/PC-peach-soda.jpg
+13,SS,Strawberry Soda,สตรอว์เบอร์รีโซดา,โซดา,120,no,https://ruchayanee.github.io/snkohlarn-dashboard/cafe-menu/images/SS-strawberry-soda.jpg
