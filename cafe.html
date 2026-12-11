@@ -255,9 +255,9 @@ const SWEET = [
     { v: 50, label: 'หวานน้อย', color: '#e6b422' }, { v: 75, label: 'หวานกลาง', color: '#ee8126' },
     { v: 100, label: 'หวานปกติ', color: '#e03b3b' }
 ];
-// รูปแก้วในโฟลเดอร์ cafe-img มีไฟล์ -torn.png (ชิ้นที่ฉีกจากโปสเตอร์ ขอบกระดาษขาด) คู่กัน ใช้ในการ์ด
-const cupImg = (url) => String(url || '').replace(/(\/snkohlarn-dashboard\/cafe-img\/[\w-]+)\.jpg$/, '$1-torn.png');
-const PIECE_M = 14; // ชิ้นที่ฉีกใหญ่กว่ากรอบแก้ว 14px ต่อด้าน (ตาม cafe-img/*-torn.png)
+// รูปแก้วในโฟลเดอร์ cafe-img มีไฟล์ -torn.webp (ชิ้นที่ฉีกจากโปสเตอร์ ขอบกระดาษขาด) คู่กัน ใช้ในการ์ด
+const cupImg = (url) => String(url || '').replace(/(\/snkohlarn-dashboard\/cafe-img\/[\w-]+)\.jpg$/, '$1-torn.webp');
+const PIECE_M = 14; // ชิ้นที่ฉีกใหญ่กว่ากรอบแก้ว 14px ต่อด้าน (ตาม cafe-img/*-torn.webp)
 const pieceBox = (c) => [Math.max(0, c[0] - PIECE_M), Math.max(0, c[1] - PIECE_M), Math.min(POSTER_W, c[2] + PIECE_M), Math.min(POSTER_H, c[3] + PIECE_M)];
 const sweetInfo = (v) => SWEET.find(x => x.v === v) || SWEET[4];
 const optText = (l) => [l.temp ? (l.temp === 'hot' ? 'ร้อน' : 'เย็น') : '', sweetInfo(l.sweet).label + (l.sweet === 100 ? '' : ' ' + l.sweet + '%')].filter(Boolean).join(' · ');
@@ -329,7 +329,6 @@ function renderMenu() {
         const lift = document.createElement('span'); lift.className = 'lift';
         const pb = pieceBox(sp.cup), aw = area[2] - area[0], ah = area[3] - area[1];
         lift.style.cssText = `left:${(pb[0] - area[0]) / aw * 100}%;top:${(pb[1] - area[1]) / ah * 100}%;width:${(pb[2] - pb[0]) / aw * 100}%;height:${(pb[3] - pb[1]) / ah * 100}%`;
-        if (m && m.image) { const u = `url("${cupImg(m.image)}")`; lift.style.webkitMaskImage = u; lift.style.maskImage = u; }
         b.appendChild(lift);
         if (!m) { b.classList.add('soldout'); b.setAttribute('aria-label', 'เมนูนี้หมดชั่วคราว'); b.onclick = () => toast('เมนูนี้หมดชั่วคราวค่ะ'); }
         else { b.setAttribute('aria-label', m.name + ' ' + baht(m.price)); b.onclick = () => openItem(m, b); }
@@ -381,6 +380,8 @@ function openItem(m, spotEl) {
     $('backdrop').classList.remove('hidden'); requestAnimationFrame(() => $('backdrop').classList.add('show'));
     sheet.scrollTop = 0;
     if (spotEl && SPOTS[m.id]) {
+        const lift = spotEl.querySelector('.lift');
+        if (lift && !lift.style.maskImage && m.image) { const u = `url("${cupImg(m.image)}")`; lift.style.webkitMaskImage = u; lift.style.maskImage = u; } // โหลดรูปเฉพาะตอนแตะ
         spotEl.classList.add('lifted');
         const sp = SPOTS[m.id];
         fly($('pImg'), screenRect(spotEl, pieceBox(sp.cup)), 'w');
