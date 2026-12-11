@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Cafe Khunnay | SN Koh Larn</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --navy: #14253a; --gold: #a4793d; --gold-soft: #f3e8d4; --cream: #f7f2ea; --ink: #253346; --muted: #657181; --line: #e5ded3; --green: #2e8066; --danger: #b84444; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Noto Sans Thai', sans-serif; }
+        body { background: linear-gradient(180deg, #f6f1e9 0%, #fff 40%); color: var(--ink); min-height: 100vh; padding-bottom: 110px; }
+        .wrap { max-width: 640px; margin: 0 auto; padding: 16px 14px; }
+        .hidden { display: none !important; }
+        .hero { background: linear-gradient(135deg, #14253a, #2f4a65); color: #fff; border-radius: 22px; padding: 22px 20px; box-shadow: 0 14px 30px rgba(20,37,58,.16); }
+        .hero h1 { font-family: 'Cormorant Garamond', serif; font-size: 40px; line-height: 1; letter-spacing: .03em; }
+        .hero p { color: #d8c39d; font-size: 13px; margin-top: 6px; }
+        .notice { margin-top: 12px; border-radius: 14px; padding: 12px 14px; font-size: 14px; line-height: 1.6; }
+        .notice.stay { background: #edf5f1; border: 1px solid #b9d9ca; color: #1f5a49; }
+        .notice.warn { background: #fff4e5; border: 1px solid #f3c98b; color: #8a4b0f; }
+        .notice.err { background: #fdecec; border: 1px solid #f2b8b8; color: #8f2d2d; }
+        .cat { margin: 22px 2px 10px; font-weight: 600; color: var(--navy); font-size: 16px; }
+        .item { display: flex; gap: 12px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 10px; margin-bottom: 10px; }
+        .item img, .item .ph { width: 72px; height: 72px; border-radius: 12px; object-fit: cover; flex: 0 0 72px; background: var(--gold-soft); display: flex; align-items: center; justify-content: center; font-size: 28px; }
+        .item .info { flex: 1; min-width: 0; }
+        .item .name { font-weight: 600; font-size: 15px; }
+        .item .detail { color: var(--muted); font-size: 12px; margin-top: 2px; }
+        .item .price { color: var(--gold); font-weight: 700; margin-top: 4px; }
+        .qty { display: flex; align-items: center; gap: 8px; }
+        .qty button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid #cfd6de; background: #fff; font-size: 18px; color: var(--navy); cursor: pointer; }
+        .qty button.add { background: var(--navy); color: #fff; border-color: var(--navy); }
+        .qty span { min-width: 18px; text-align: center; font-weight: 600; }
+        .cartbar { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--line); padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 24px rgba(0,0,0,.06); }
+        .cartbar .inner { max-width: 640px; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
+        .cartbar .sum { flex: 1; font-size: 14px; color: var(--muted); }
+        .cartbar .sum b { display: block; font-size: 20px; color: var(--navy); }
+        .btn { border: none; border-radius: 12px; padding: 14px 18px; font-size: 16px; font-weight: 600; cursor: pointer; background: var(--navy); color: #fff; }
+        .btn:disabled { background: #aab3bd; cursor: not-allowed; }
+        .btn.full { width: 100%; }
+        .btn.ghost { background: #fff; color: var(--navy); border: 1px solid #cfd6de; }
+        .panel { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 18px 16px; margin-top: 14px; }
+        .panel h2 { font-size: 18px; color: var(--navy); margin-bottom: 12px; }
+        .choice { display: flex; gap: 10px; margin-bottom: 12px; }
+        .choice label { flex: 1; border: 1px solid #cfd6de; border-radius: 12px; padding: 12px 10px; text-align: center; cursor: pointer; font-size: 14px; }
+        .choice input { display: none; }
+        .choice label.on { border-color: var(--navy); background: #eef2f6; font-weight: 600; }
+        .choice label.off { opacity: .45; cursor: not-allowed; }
+        .field { margin-bottom: 10px; }
+        .field label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 5px; }
+        .field input, .field select, .field textarea { width: 100%; border: 1px solid #d5dbe2; border-radius: 10px; padding: 12px; font-size: 16px; background: #fff; color: var(--ink); }
+        .lines { font-size: 14px; line-height: 1.9; border-top: 1px dashed var(--line); border-bottom: 1px dashed var(--line); padding: 8px 0; margin: 10px 0; }
+        .lines div { display: flex; justify-content: space-between; gap: 8px; }
+        .total { display: flex; justify-content: space-between; font-weight: 700; font-size: 18px; color: var(--navy); }
+        .qr { text-align: center; }
+        .qr img { width: 240px; max-width: 80vw; image-rendering: pixelated; border: 8px solid #fff; box-shadow: 0 6px 18px rgba(0,0,0,.1); border-radius: 8px; }
+        .qr .amt { font-size: 28px; font-weight: 700; color: var(--navy); margin: 10px 0 2px; }
+        .muted { color: var(--muted); font-size: 13px; line-height: 1.6; }
+        .orders .o { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid #f0ebe3; font-size: 14px; }
+        .orders .o:last-child { border-bottom: 0; }
+        .badge { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+        .b-unpaid { background: #fff4e5; color: #8a4b0f; } .b-review { background: #eef2f6; color: #30465f; } .b-making { background: #edf5f1; color: #1f5a49; } .b-done { background: #e8f5e9; color: #2e7d32; } .b-cancel { background: #fdecec; color: #8f2d2d; }
+        .loading { text-align: center; color: var(--muted); padding: 40px 0; }
+    </style>
+</head>
+<body>
+<div class="wrap">
+    <div class="hero">
+        <h1>Cafe Khunnay</h1>
+        <p id="hello">SN KOH LARN · สั่งเครื่องดื่ม</p>
+    </div>
+    <div id="status" class="loading">⏳ กำลังเปิดเมนู...</div>
+
+    <!-- ขั้น 1: เลือกเมนู -->
+    <div id="menuStep" class="hidden">
+        <div id="stayNotice"></div>
+        <div id="menuList"></div>
+        <div id="myOrders"></div>
+    </div>
+
+    <!-- ขั้น 2: รับแบบไหน -->
+    <div id="checkoutStep" class="hidden">
+        <div class="panel">
+            <h2>สรุปรายการ</h2>
+            <div class="lines" id="checkoutLines"></div>
+            <div class="total"><span>ยอดรวม</span><span id="checkoutTotal"></span></div>
+        </div>
+        <div class="panel">
+            <h2>รับเครื่องดื่มแบบไหน</h2>
+            <div class="choice">
+                <label id="optRoom"><input type="radio" name="mode" value="room">🛎️ ส่งที่ห้อง</label>
+                <label id="optPickup"><input type="radio" name="mode" value="pickup">🏃 รับเองที่คาเฟ่</label>
+            </div>
+            <div id="roomFields" class="hidden">
+                <div class="field"><label>ห้องที่ให้ไปส่ง</label><select id="roomSelect"></select></div>
+            </div>
+            <div id="pickupFields" class="hidden">
+                <div class="field"><label>ชื่อสำหรับเรียกรับ</label><input id="pickName" maxlength="60" autocomplete="name"></div>
+                <div class="field"><label>เบอร์โทร</label><input id="pickPhone" inputmode="tel" maxlength="15" autocomplete="tel" placeholder="เช่น 0812345678"></div>
+            </div>
+            <div class="field"><label>หมายเหตุ (ไม่บังคับ) เช่น หวานน้อย ไม่ใส่น้ำแข็ง</label><textarea id="note" rows="2" maxlength="200"></textarea></div>
+            <button class="btn full" id="placeBtn" onclick="placeOrder()">ยืนยันและไปชำระเงิน</button>
+            <button class="btn ghost full" style="margin-top:10px" onclick="showStep('menu')">← กลับไปเลือกเมนู</button>
+        </div>
+    </div>
+
+    <!-- ขั้น 3: จ่ายเงิน + แนบสลิป -->
+    <div id="payStep" class="hidden">
+        <div class="panel qr">
+            <h2>สแกนจ่ายด้วยพร้อมเพย์</h2>
+            <p class="muted">ออเดอร์ <b id="payOrderId"></b></p>
+            <div class="amt" id="payAmount"></div>
+            <img id="qrImg" alt="QR พร้อมเพย์">
+            <p class="muted" style="margin-top:10px">กดค้างที่รูป QR เพื่อบันทึก แล้วเปิดแอปธนาคารสแกนจากรูปได้<br>ยอดเงินใส่ไว้ให้แล้ว ไม่ต้องพิมพ์เอง</p>
+        </div>
+        <div class="panel">
+            <h2>แนบสลิปการโอน</h2>
+            <p class="muted" style="margin-bottom:10px">ออเดอร์จะส่งถึงพนักงานหลังแนบสลิปแล้วเท่านั้น</p>
+            <div class="field"><input type="file" id="slipFile" accept="image/*"></div>
+            <button class="btn full" id="slipBtn" onclick="uploadSlip()">ส่งสลิป</button>
+        </div>
+    </div>
+
+    <!-- ขั้น 4: เสร็จ -->
+    <div id="doneStep" class="hidden">
+        <div class="panel" style="text-align:center">
+            <div style="font-size:46px">☕</div>
+            <h2 style="margin-top:6px">ได้รับสลิปแล้วค่ะ</h2>
+            <p class="muted" id="doneText"></p>
+            <button class="btn full" style="margin-top:16px" onclick="restart()">สั่งเพิ่ม</button>
+            <button class="btn ghost full" style="margin-top:10px" onclick="closeLiff()">ปิดหน้านี้</button>
+        </div>
+    </div>
+</div>
+
+<div class="cartbar hidden" id="cartbar">
+    <div class="inner">
+        <div class="sum"><span id="cartCount">0 แก้ว</span><b id="cartTotal">฿0</b></div>
+        <button class="btn" id="cartBtn" onclick="goCheckout()" disabled>สั่งเลย</button>
+    </div>
+</div>
+
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script>
+// ใส่ LIFF ID ของหน้า Cafe (สร้างใน LINE Developers ช่อง LINE Login เดียวกับหน้าแนบสลิปเดิม) — ไม่ใช่ความลับ
+const CAFE_LIFF_ID = "";
+const API_URL = "https://script.google.com/macros/s/AKfycbzKj6d7mAV-9SVvIKHA1SyWMJcUFMQ5241Mz5xWTLMtOaPRQgfQFfdaGOqOHRkrShd5/exec";
+let idToken = ""; let menu = []; let stay = null; let cart = {}; let currentOrder = null; let busy = false; let cafeOpen = true;
+
+const $ = (id) => document.getElementById(id);
+const baht = (n) => '฿' + Number(n).toLocaleString('th-TH', { maximumFractionDigits: 2 });
+function setStatus(text, cls) { const s = $('status'); s.className = cls ? 'notice ' + cls : 'loading'; s.textContent = text; s.classList.toggle('hidden', !text); }
+function showStep(name) {
+    ['menu', 'checkout', 'pay', 'done'].forEach(n => $(n + 'Step').classList.toggle('hidden', n !== name));
+    $('cartbar').classList.toggle('hidden', name !== 'menu' || !cafeOpen);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+async function api(action, data) {
+    let r;
+    try {
+        r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, data: Object.assign({ idToken }, data || {}) }) });
+    } catch (e) { throw new Error('เชื่อมต่อไม่ได้ กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่'); }
+    const text = await r.text();
+    let j = null; try { j = JSON.parse(text); } catch (e) {}
+    if (!r.ok || !j) throw new Error('ระบบตอบกลับไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง');
+    return j;
+}
+
+async function start() {
+    if (!CAFE_LIFF_ID) { setStatus('หน้านี้ยังไม่ได้ตั้งค่า LIFF กรุณาแจ้งพนักงาน', 'err'); return; }
+    try {
+        await liff.init({ liffId: CAFE_LIFF_ID });
+        if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
+        idToken = liff.getIDToken() || '';
+    } catch (e) { setStatus('เปิดผ่าน LINE ไม่สำเร็จ กรุณาเปิดจากเมนูในแชท LINE ของรีสอร์ต', 'err'); return; }
+    await loadInit();
+}
+
+async function loadInit() {
+    setStatus('⏳ กำลังเปิดเมนู...');
+    let res;
+    try { res = await api('cafeInit'); } catch (e) { setStatus(e.message, 'err'); return; }
+    if (res.status !== 'success') { setStatus(res.message || 'เปิดเมนูไม่สำเร็จ', 'err'); return; }
+    menu = res.menu || []; stay = res.stay || null; cafeOpen = res.open !== false;
+    if (res.displayName) $('hello').textContent = 'สวัสดีค่ะ คุณ' + res.displayName.replace(/^คุณ\s*/, '') + ' · สั่งเครื่องดื่ม';
+    setStatus('');
+    renderNotice(res);
+    renderMenu();
+    renderOrders(res.orders || []);
+    showStep('menu');
+}
+
+function renderNotice(res) {
+    const box = $('stayNotice'); box.textContent = '';
+    const add = (cls, text) => { const d = document.createElement('div'); d.className = 'notice ' + cls; d.textContent = text; box.appendChild(d); };
+    if (!cafeOpen) add('warn', '⏰ ขณะนี้คาเฟ่ปิดรับออเดอร์' + (res.hours ? ' (เวลาเปิด ' + res.hours + ' น.)' : '') + ' ดูเมนูไว้ก่อนได้ค่ะ');
+    else if (!res.payReady) add('warn', 'ร้านยังไม่ได้ตั้งค่าการชำระเงิน กรุณาแจ้งพนักงาน');
+    if (stay) add('stay', '🏡 คุณพักห้อง ' + stay.rooms.join(', ') + ' อยู่ — สั่งให้ส่งถึงห้องได้เลยค่ะ');
+    if (!menu.length) add('warn', 'ยังไม่มีเมนูเปิดขายในตอนนี้');
+}
+
+function renderMenu() {
+    const list = $('menuList'); list.textContent = '';
+    const cats = [];
+    menu.forEach(m => { if (!cats.includes(m.category)) cats.push(m.category); });
+    cats.forEach(c => {
+        const h = document.createElement('div'); h.className = 'cat'; h.textContent = c; list.appendChild(h);
+        menu.filter(m => m.category === c).forEach(m => {
+            const row = document.createElement('div'); row.className = 'item';
+            const ph = document.createElement('div'); ph.className = 'ph'; ph.textContent = '🥤';
+            if (m.image) { const img = document.createElement('img'); img.src = m.image; img.alt = m.name; img.loading = 'lazy'; img.onerror = () => img.replaceWith(ph); row.appendChild(img); }
+            else row.appendChild(ph);
+            const info = document.createElement('div'); info.className = 'info';
+            const n = document.createElement('div'); n.className = 'name'; n.textContent = m.name; info.appendChild(n);
+            if (m.detail) { const d = document.createElement('div'); d.className = 'detail'; d.textContent = m.detail; info.appendChild(d); }
+            const p = document.createElement('div'); p.className = 'price'; p.textContent = baht(m.price); info.appendChild(p);
+            row.appendChild(info);
+            const q = document.createElement('div'); q.className = 'qty';
+            const minus = document.createElement('button'); minus.type = 'button'; minus.textContent = '−'; minus.setAttribute('aria-label', 'ลด ' + m.name);
+            const num = document.createElement('span'); num.id = 'q-' + m.id; num.textContent = cart[m.id] || 0;
+            const plus = document.createElement('button'); plus.type = 'button'; plus.className = 'add'; plus.textContent = '+'; plus.setAttribute('aria-label', 'เพิ่ม ' + m.name);
+            minus.onclick = () => changeQty(m.id, -1); plus.onclick = () => changeQty(m.id, 1);
+            if (!cafeOpen) { minus.disabled = plus.disabled = true; }
+            q.append(minus, num, plus); row.appendChild(q);
+            list.appendChild(row);
+        });
+    });
+    updateCart();
+}
+
+function changeQty(id, d) {
+    const v = Math.max(0, Math.min(20, (cart[id] || 0) + d));
+    if (v) cart[id] = v; else delete cart[id];
+    const el = $('q-' + id); if (el) el.textContent = v;
+    updateCart();
+}
+function cartLines() { return menu.filter(m => cart[m.id]).map(m => ({ id: m.id, name: m.name, price: m.price, qty: cart[m.id] })); }
+function updateCart() {
+    const lines = cartLines();
+    const count = lines.reduce((s, l) => s + l.qty, 0), total = lines.reduce((s, l) => s + l.qty * l.price, 0);
+    $('cartCount').textContent = count + ' รายการ'; $('cartTotal').textContent = baht(total);
+    $('cartBtn').disabled = !count || !cafeOpen;
+}
+
+function renderOrders(orders) {
+    const box = $('myOrders'); box.textContent = '';
+    if (!orders.length) return;
+    const p = document.createElement('div'); p.className = 'panel orders';
+    const h = document.createElement('h2'); h.textContent = 'ออเดอร์ล่าสุดของคุณ'; p.appendChild(h);
+    const cls = { 'รอชำระเงิน': 'b-unpaid', 'รอตรวจสลิป': 'b-review', 'กำลังทำ': 'b-making', 'เสร็จแล้ว': 'b-done', 'ยกเลิก': 'b-cancel' };
+    orders.forEach(o => {
+        const row = document.createElement('div'); row.className = 'o';
+        const left = document.createElement('div');
+        const t = document.createElement('div'); t.textContent = o.itemsText; left.appendChild(t);
+        const s = document.createElement('div'); s.className = 'muted'; s.textContent = o.orderId + ' · ' + baht(o.total) + ' · ' + (o.mode === 'room' ? 'ส่งห้อง ' + o.room : 'รับที่คาเฟ่'); left.appendChild(s);
+        const b = document.createElement('span'); b.className = 'badge ' + (cls[o.status] || ''); b.textContent = o.status;
+        row.append(left, b);
+        if (o.status === 'รอชำระเงิน') { const pay = document.createElement('button'); pay.className = 'btn ghost'; pay.style.cssText = 'padding:6px 10px;font-size:12px'; pay.textContent = 'จ่าย/แนบสลิป'; pay.onclick = () => resumePay(o); row.appendChild(pay); }
+        p.appendChild(row);
+    });
+    box.appendChild(p);
+}
+
+function goCheckout() {
+    const lines = cartLines(); if (!lines.length) return;
+    const box = $('checkoutLines'); box.textContent = '';
+    lines.forEach(l => { const d = document.createElement('div'); const a = document.createElement('span'); a.textContent = l.name + ' × ' + l.qty; const b = document.createElement('span'); b.textContent = baht(l.price * l.qty); d.append(a, b); box.appendChild(d); });
+    $('checkoutTotal').textContent = baht(lines.reduce((s, l) => s + l.qty * l.price, 0));
+    const optRoom = $('optRoom');
+    optRoom.classList.toggle('off', !stay);
+    optRoom.querySelector('input').disabled = !stay;
+    const sel = $('roomSelect'); sel.textContent = '';
+    (stay ? stay.rooms : []).forEach(r => { const o = document.createElement('option'); o.value = r; o.textContent = 'ห้อง ' + r; sel.appendChild(o); });
+    setMode(stay ? 'room' : 'pickup');
+    showStep('checkout');
+}
+function setMode(mode) {
+    document.querySelectorAll('input[name=mode]').forEach(i => { i.checked = i.value === mode; });
+    $('optRoom').classList.toggle('on', mode === 'room'); $('optPickup').classList.toggle('on', mode === 'pickup');
+    $('roomFields').classList.toggle('hidden', mode !== 'room'); $('pickupFields').classList.toggle('hidden', mode !== 'pickup');
+}
+document.querySelectorAll('input[name=mode]').forEach(i => i.addEventListener('change', () => { if (!i.disabled) setMode(i.value); }));
+
+async function placeOrder() {
+    if (busy) return;
+    const mode = document.querySelector('input[name=mode]:checked')?.value || 'pickup';
+    const data = { items: cartLines().map(l => ({ id: l.id, qty: l.qty })), mode, note: $('note').value.trim() };
+    if (mode === 'room') data.room = $('roomSelect').value;
+    else {
+        data.name = $('pickName').value.trim(); data.phone = $('pickPhone').value.trim();
+        if (!data.name) { alert('กรุณากรอกชื่อสำหรับเรียกรับค่ะ'); return; }
+        if (data.phone.replace(/\D/g, '').length < 9) { alert('กรุณากรอกเบอร์โทรให้ถูกต้องค่ะ'); return; }
+    }
+    busy = true; const btn = $('placeBtn'); btn.disabled = true; btn.textContent = '⏳ กำลังสร้างออเดอร์...';
+    try {
+        const res = await api('cafeCreateOrder', data);
+        if (res.status !== 'success') { alert('❌ ' + (res.message || 'สร้างออเดอร์ไม่สำเร็จ')); if (res.code === 'ITEM_UNAVAILABLE') loadInit(); return; }
+        showPay({ orderId: res.orderId, total: res.total, payload: res.payload });
+    } catch (e) { alert('❌ ' + e.message); }
+    finally { busy = false; btn.disabled = false; btn.textContent = 'ยืนยันและไปชำระเงิน'; }
+}
+
+function showPay(order) {
+    currentOrder = order;
+    $('payOrderId').textContent = order.orderId; $('payAmount').textContent = baht(order.total);
+    try { const qr = qrcode(0, 'M'); qr.addData(order.payload); qr.make(); $('qrImg').src = qr.createDataURL(8, 2); }
+    catch (e) { $('qrImg').alt = 'สร้าง QR ไม่สำเร็จ กรุณาแจ้งพนักงาน'; }
+    $('slipFile').value = '';
+    showStep('pay');
+}
+async function resumePay(o) {
+    if (busy || !o || o.status !== 'รอชำระเงิน') return;
+    busy = true;
+    try {
+        const res = await api('cafeGetPayment', { orderId: o.orderId });
+        if (res.status !== 'success') { alert('❌ ' + (res.message || 'เปิด QR ไม่สำเร็จ')); loadInit(); return; }
+        showPay(res);
+    } catch (e) { alert('❌ ' + e.message); }
+    finally { busy = false; }
+}
+
+function compressImage(file) {
+    return new Promise((resolve, reject) => {
+        const fr = new FileReader();
+        fr.onerror = () => reject(new Error('อ่านรูปไม่สำเร็จ'));
+        fr.onload = () => {
+            const img = new Image();
+            img.onerror = () => resolve({ data: String(fr.result).split(',')[1], mime: file.type || 'image/jpeg' });
+            img.onload = () => {
+                const max = 1600, s = Math.min(1, max / Math.max(img.width, img.height));
+                const c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+                c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+                resolve({ data: c.toDataURL('image/jpeg', 0.85).split(',')[1], mime: 'image/jpeg' });
+            };
+            img.src = fr.result;
+        };
+        fr.readAsDataURL(file);
+    });
+}
+async function uploadSlip() {
+    if (busy || !currentOrder) return;
+    const f = $('slipFile').files[0];
+    if (!f) { alert('กรุณาเลือกรูปสลิปก่อนค่ะ'); return; }
+    busy = true; const btn = $('slipBtn'); btn.disabled = true; btn.textContent = '⏳ กำลังส่งสลิป...';
+    try {
+        const img = await compressImage(f);
+        const res = await api('cafeUploadSlip', { orderId: currentOrder.orderId, fileData: img.data, mimeType: img.mime });
+        if (res.status !== 'success') { alert('❌ ' + (res.message || 'ส่งสลิปไม่สำเร็จ')); return; }
+        $('doneText').textContent = 'ออเดอร์ ' + res.orderId + ' — พนักงานกำลังตรวจสอบ เมื่อเริ่มทำและเมื่อพร้อมแล้ว จะแจ้งทาง LINE นี้นะคะ';
+        cart = {}; showStep('done');
+    } catch (e) { alert('❌ ' + e.message + '\nสลิปอาจยังไม่ถึงร้าน กรุณากดส่งอีกครั้ง'); }
+    finally { busy = false; btn.disabled = false; btn.textContent = 'ส่งสลิป'; }
+}
+function restart() { cart = {}; currentOrder = null; loadInit(); }
+function closeLiff() { try { if (liff.isInClient()) { liff.closeWindow(); return; } } catch (e) {} restart(); }
+
+start();
+</script>
+</body>
+</html>

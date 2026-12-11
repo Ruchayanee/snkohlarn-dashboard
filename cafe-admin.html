@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ออเดอร์ Cafe Khunnay | SN Koh Larn</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root { --navy: #253448; --muted: #697386; --line: #e4e7eb; --green: #2e8066; --orange: #c87528; --danger: #b94a48; --bg: #f4f1ed; }
+        * { box-sizing: border-box; }
+        body { font-family: 'Kanit', sans-serif; background: var(--bg); color: #2f3540; margin: 0; padding: 18px 12px 40px; }
+        .container { max-width: 760px; margin: 0 auto; }
+        .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+        .top a { color: var(--navy); text-decoration: none; background: #fff; border: 1px solid #dfe3e8; border-radius: 10px; padding: 8px 12px; font-size: 14px; }
+        h1 { margin: 0; color: var(--navy); font-size: 24px; }
+        .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; font-size: 13px; color: var(--muted); }
+        .bar button { font-family: inherit; background: #fff; border: 1px solid #d8dde5; border-radius: 9px; padding: 8px 12px; cursor: pointer; }
+        .section { margin: 18px 0 8px; font-weight: 600; color: var(--navy); }
+        .card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 10px; box-shadow: 0 4px 12px rgba(0,0,0,.04); }
+        .card.review { border: 2px solid var(--orange); }
+        .card.making { border-left: 6px solid var(--green); }
+        .card.faded { opacity: .65; }
+        .row1 { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+        .oid { font-weight: 600; font-size: 16px; }
+        .time { color: var(--muted); font-size: 12px; }
+        .where { margin: 6px 0; font-weight: 500; }
+        .items { font-size: 15px; line-height: 1.6; }
+        .note { background: #fff7ed; border-radius: 8px; padding: 6px 10px; font-size: 13px; margin-top: 6px; color: #8a4b0f; }
+        .total { font-size: 18px; font-weight: 600; color: var(--navy); margin-top: 6px; }
+        .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+        .actions a, .actions button { font-family: inherit; font-size: 14px; border-radius: 10px; padding: 10px 14px; cursor: pointer; text-decoration: none; border: 1px solid #d8dde5; background: #fff; color: var(--navy); }
+        .actions .go { background: var(--green); color: #fff; border-color: var(--green); flex: 1; }
+        .actions .cancel { color: var(--danger); border-color: #f0c4c3; }
+        .actions button:disabled { opacity: .5; cursor: not-allowed; }
+        .badge { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: 12px; background: #eef2f6; }
+        .empty { color: var(--muted); text-align: center; padding: 18px; background: #fff; border-radius: 12px; border: 1px dashed #d8dde5; }
+        .msg { padding: 12px 14px; border-radius: 12px; background: #fdecec; color: #8f2d2d; margin-bottom: 12px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="top"><h1>☕ ออเดอร์ Cafe Khunnay</h1><a href="index.html">🔙 หน้าแรก</a></div>
+    <div class="bar"><button onclick="loadOrders(true)">🔄 โหลดใหม่</button><span id="lastLoad"></span><span id="menuInfo"></span></div>
+    <div id="msg"></div>
+    <div id="list"><div class="empty">⏳ กำลังโหลด...</div></div>
+</div>
+<script>
+const API_URL = "https://script.google.com/macros/s/AKfycbzKj6d7mAV-9SVvIKHA1SyWMJcUFMQ5241Mz5xWTLMtOaPRQgfQFfdaGOqOHRkrShd5/exec";
+let loading = false; let updating = {};
+const $ = (id) => document.getElementById(id);
+const baht = (n) => '฿' + Number(n).toLocaleString('th-TH', { maximumFractionDigits: 2 });
+
+function getPin(force) {
+    let pin = sessionStorage.getItem('slipAdminPin');
+    if (!pin || force) { pin = (prompt('กรอก PIN แอดมิน') || '').trim(); if (pin) sessionStorage.setItem('slipAdminPin', pin); }
+    return pin;
+}
+async function api(action, data) {
+    let r;
+    try { r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, data }) }); }
+    catch (e) { throw new Error('เชื่อมต่อไม่ได้'); }
+    const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch (e) {}
+    if (!r.ok || !j) throw new Error('หลังบ้านตอบกลับไม่ถูกต้อง (อาจยังไม่ได้ deploy เวอร์ชันที่มีคาเฟ่)');
+    return j;
+}
+function showMsg(text) { const m = $('msg'); m.textContent = ''; if (text) { const d = document.createElement('div'); d.className = 'msg'; d.textContent = text; m.appendChild(d); } }
+
+async function loadOrders(manual) {
+    if (loading) return;
+    const pin = getPin(false); if (!pin) { showMsg('ต้องใส่ PIN แอดมินเพื่อดูออเดอร์'); return; }
+    loading = true;
+    try {
+        const res = await api('cafeListOrders', { adminPin: pin });
+        if (res.status !== 'success') {
+            if (res.code === 'UNAUTHORIZED') { sessionStorage.removeItem('slipAdminPin'); if (manual !== false) { showMsg(res.message); getPin(true); } }
+            else showMsg(res.message || 'โหลดออเดอร์ไม่สำเร็จ');
+            return;
+        }
+        showMsg('');
+        $('lastLoad').textContent = 'อัปเดต ' + new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+        $('menuInfo').textContent = '· เมนูเปิดขาย ' + res.menuCount + ' รายการ';
+        render(res.orders || []);
+    } catch (e) { showMsg(e.message); }
+    finally { loading = false; }
+}
+
+function render(orders) {
+    const list = $('list'); list.textContent = '';
+    const groups = [
+        ['รอตรวจสลิป', '🟠 แนบสลิปแล้ว — ตรวจยอดแล้วกดเริ่มทำ', 'review'],
+        ['กำลังทำ', '🟢 กำลังทำ', 'making'],
+        ['รอชำระเงิน', '⏳ ยังไม่จ่าย (ไม่ต้องทำ)', 'faded'],
+        ['เสร็จแล้ว', '✅ เสร็จแล้ว (3 วันล่าสุด)', 'faded'],
+        ['ยกเลิก', '❌ ยกเลิก', 'faded']
+    ];
+    groups.forEach(([status, title, cls]) => {
+        const items = orders.filter(o => o.status === status);
+        if (!items.length && status !== 'รอตรวจสลิป' && status !== 'กำลังทำ') return;
+        const h = document.createElement('div'); h.className = 'section'; h.textContent = title + ' (' + items.length + ')'; list.appendChild(h);
+        if (!items.length) { const e = document.createElement('div'); e.className = 'empty'; e.textContent = 'ไม่มี'; list.appendChild(e); return; }
+        items.forEach(o => list.appendChild(card(o, cls)));
+    });
+}
+
+function card(o, cls) {
+    const c = document.createElement('div'); c.className = 'card ' + cls;
+    const r1 = document.createElement('div'); r1.className = 'row1';
+    const id = document.createElement('span'); id.className = 'oid'; id.textContent = o.orderId;
+    const t = document.createElement('span'); t.className = 'time'; t.textContent = o.time + (o.paidAt ? ' · จ่าย ' + o.paidAt : '');
+    r1.append(id, t); c.appendChild(r1);
+    const w = document.createElement('div'); w.className = 'where';
+    w.textContent = o.mode === 'room' ? '🛎️ ส่งที่ห้อง ' + o.room + ' · ' + (o.name || o.lineName) : '🏃 รับที่คาเฟ่ · ' + o.name + (o.phone ? ' · ' + o.phone : '');
+    c.appendChild(w);
+    const it = document.createElement('div'); it.className = 'items'; it.textContent = o.itemsText; c.appendChild(it);
+    if (o.note) { const n = document.createElement('div'); n.className = 'note'; n.textContent = '📝 ' + o.note; c.appendChild(n); }
+    const tot = document.createElement('div'); tot.className = 'total'; tot.textContent = baht(o.total); c.appendChild(tot);
+    const a = document.createElement('div'); a.className = 'actions';
+    if (o.slip) { const s = document.createElement('a'); s.href = o.slip; s.target = '_blank'; s.rel = 'noopener noreferrer'; s.textContent = '🧾 ดูสลิป'; a.appendChild(s); }
+    const btn = (label, to, klass) => { const b = document.createElement('button'); b.className = klass; b.textContent = label; b.onclick = () => setStatus(o, to, b); a.appendChild(b); };
+    if (o.status === 'รอตรวจสลิป') { btn('✅ ยอดถูกต้อง เริ่มทำ', 'กำลังทำ', 'go'); btn('ยกเลิก', 'ยกเลิก', 'cancel'); }
+    else if (o.status === 'กำลังทำ') { btn(o.mode === 'room' ? '🛎️ ไปส่งห้องแล้ว' : '☕ ทำเสร็จ แจ้งลูกค้ามารับ', 'เสร็จแล้ว', 'go'); btn('ยกเลิก', 'ยกเลิก', 'cancel'); }
+    else if (o.status === 'รอชำระเงิน') { btn('ยกเลิก', 'ยกเลิก', 'cancel'); }
+    if (a.childNodes.length) c.appendChild(a);
+    return c;
+}
+
+async function setStatus(o, to, b) {
+    if (updating[o.orderId]) return;
+    if (to === 'ยกเลิก' && !confirm('ยกเลิกออเดอร์ ' + o.orderId + '?\nระบบจะแจ้งลูกค้าทาง LINE ว่าออเดอร์ถูกยกเลิก (ถ้าจ่ายแล้วต้องคืนเงินเอง)')) return;
+    const pin = getPin(false); if (!pin) return;
+    updating[o.orderId] = true; b.disabled = true; const old = b.textContent; b.textContent = '⏳...';
+    try {
+        const res = await api('cafeUpdateOrder', { adminPin: pin, orderId: o.orderId, status: to });
+        if (res.status !== 'success') { alert('❌ ' + (res.message || 'เปลี่ยนสถานะไม่สำเร็จ')); if (res.code === 'UNAUTHORIZED') sessionStorage.removeItem('slipAdminPin'); }
+        else if (!res.customerNotified && to !== 'ยกเลิก') alert('บันทึกแล้ว แต่ส่ง LINE แจ้งลูกค้าไม่สำเร็จ — แจ้งลูกค้าเองด้วยนะครับ');
+    } catch (e) { alert('❌ ' + e.message); }
+    finally { updating[o.orderId] = false; b.disabled = false; b.textContent = old; loadOrders(false); }
+}
+
+loadOrders(true);
+setInterval(() => { if (!document.hidden) loadOrders(false); }, 30000);
+</script>
+</body>
+</html>
