@@ -23,7 +23,7 @@
         .poster > img { width: 100%; display: block; }
         .spot { position: absolute; border: 0; background: transparent; cursor: pointer; border-radius: 18px; transition: transform .18s; }
         .spot:active { transform: scale(.96); }
-        .spot .lift { position: absolute; inset: 0; border-radius: 22px; background: radial-gradient(closest-side, rgba(250,250,250,.97) 70%, rgba(250,250,250,0)); opacity: 0; transition: opacity .35s; pointer-events: none; }
+        .spot .lift { position: absolute; background: radial-gradient(circle at 50% 45%, #ece7de, #d9d2c6); -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; opacity: 0; transition: opacity .25s; pointer-events: none; }
         .spot.lifted .lift { opacity: 1; }
         .spot .cnt { position: absolute; top: 4%; left: 6%; min-width: 26px; height: 26px; padding: 0 7px; border-radius: 13px; background: var(--ink); color: #fff; font: 700 14px/26px 'Noto Sans Thai', sans-serif; text-align: center; box-shadow: 0 4px 10px rgba(0,0,0,.25); animation: pop .35s; }
         .spot.soldout::after { content: 'หมดชั่วคราว'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; border-radius: 18px; background: rgba(249,249,249,.78); color: #8f2d2d; font: 600 14px/1.2 'Noto Sans Thai', sans-serif; }
@@ -40,7 +40,9 @@
         .sheet.closing { animation: cardOut .22s ease-in forwards; }
         .sheet-body { position: relative; padding: 18px 20px 20px; }
         .x { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; border-radius: 50%; border: 0; background: #f2efea; font-size: 18px; cursor: pointer; z-index: 2; }
-        .pimg { display: block; width: 168px; height: 168px; margin: 4px auto 0; object-fit: contain; filter: drop-shadow(0 18px 18px rgba(0,0,0,.22)); transform-origin: 0 0; }
+        .piece { width: 196px; height: 196px; margin: 2px auto 0; transform: rotate(-2.5deg); animation: tear .7s cubic-bezier(.3,1.4,.5,1) both; }
+        .pimg { display: block; width: 196px; height: 196px; object-fit: contain; filter: drop-shadow(0 16px 18px rgba(0,0,0,.25)) drop-shadow(0 2px 3px rgba(0,0,0,.12)); transform-origin: 0 0; }
+        @keyframes tear { from { transform: rotate(0deg); } 55% { transform: rotate(-5deg); } to { transform: rotate(-2.5deg); } }
         .pname { display: table; margin: 8px auto 0; font-family: 'Oswald', 'Noto Sans Thai', sans-serif; font-weight: 600; font-size: 28px; letter-spacing: .01em; transform-origin: 0 0; text-align: center; }
         .psub { text-align: center; color: var(--muted); font-size: 14px; margin-top: 2px; }
         .pprice { display: table; margin: 8px auto 0; background: var(--ink); color: #fff; border-radius: 999px; padding: 3px 16px; font-weight: 700; font-size: 17px; }
@@ -96,7 +98,7 @@
         .field input, .field select, .field textarea { width: 100%; border: 1px solid #d8d2c9; border-radius: 10px; padding: 12px; font-size: 16px; background: #fff; color: var(--ink); }
         .lines { font-size: 14px; border-top: 1px dashed var(--line); border-bottom: 1px dashed var(--line); padding: 4px 0; margin: 10px 0; }
         .line { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
-        .line img { width: 44px; height: 44px; object-fit: contain; flex: 0 0 44px; }
+        .line img { width: 48px; height: 48px; object-fit: contain; flex: 0 0 48px; transform: rotate(-2deg); filter: drop-shadow(0 2px 3px rgba(0,0,0,.18)); }
         .line .t { flex: 1; min-width: 0; } .line .t small { display: block; color: var(--muted); }
         .line .qty { padding: 3px; gap: 6px; } .line .qty button { width: 28px; height: 28px; font-size: 16px; }
         .line .amt { min-width: 52px; text-align: right; font-weight: 600; }
@@ -186,7 +188,7 @@
     <div class="sheet-bg"></div>
     <div class="sheet-body">
         <button class="x" type="button" onclick="closeItem()" aria-label="ปิด">✕</button>
-        <img class="pimg" id="pImg" alt="">
+        <div class="piece" id="piece"><img class="pimg" id="pImg" alt=""></div>
         <div class="pname" id="pName"></div>
         <div class="psub fade" id="pSub"></div>
         <div class="pprice fade" id="pPrice"></div>
@@ -253,8 +255,10 @@ const SWEET = [
     { v: 50, label: 'หวานน้อย', color: '#e6b422' }, { v: 75, label: 'หวานกลาง', color: '#ee8126' },
     { v: 100, label: 'หวานปกติ', color: '#e03b3b' }
 ];
-// รูปแก้วในโฟลเดอร์ cafe-img มีไฟล์ .png พื้นโปร่งใสคู่กัน ใช้ในการ์ดเพื่อให้แก้วลอยบนพื้นขาว
-const cupImg = (url) => String(url || '').replace(/(\/snkohlarn-dashboard\/cafe-img\/[\w-]+)\.jpg$/, '$1.png');
+// รูปแก้วในโฟลเดอร์ cafe-img มีไฟล์ -torn.png (ชิ้นที่ฉีกจากโปสเตอร์ ขอบกระดาษขาด) คู่กัน ใช้ในการ์ด
+const cupImg = (url) => String(url || '').replace(/(\/snkohlarn-dashboard\/cafe-img\/[\w-]+)\.jpg$/, '$1-torn.png');
+const PIECE_M = 14; // ชิ้นที่ฉีกใหญ่กว่ากรอบแก้ว 14px ต่อด้าน (ตาม cafe-img/*-torn.png)
+const pieceBox = (c) => [Math.max(0, c[0] - PIECE_M), Math.max(0, c[1] - PIECE_M), Math.min(POSTER_W, c[2] + PIECE_M), Math.min(POSTER_H, c[3] + PIECE_M)];
 const sweetInfo = (v) => SWEET.find(x => x.v === v) || SWEET[4];
 const optText = (l) => [l.temp ? (l.temp === 'hot' ? 'ร้อน' : 'เย็น') : '', sweetInfo(l.sweet).label + (l.sweet === 100 ? '' : ' ' + l.sweet + '%')].filter(Boolean).join(' · ');
 
@@ -322,7 +326,11 @@ function renderMenu() {
         const p = pct(area);
         const b = document.createElement('button'); b.type = 'button'; b.className = 'spot'; b.id = 'spot-' + code; b.dataset.code = code;
         b.style.cssText = `left:${p.left}%;top:${p.top}%;width:${p.w}%;height:${p.h}%`;
-        const lift = document.createElement('span'); lift.className = 'lift'; b.appendChild(lift);
+        const lift = document.createElement('span'); lift.className = 'lift';
+        const pb = pieceBox(sp.cup), aw = area[2] - area[0], ah = area[3] - area[1];
+        lift.style.cssText = `left:${(pb[0] - area[0]) / aw * 100}%;top:${(pb[1] - area[1]) / ah * 100}%;width:${(pb[2] - pb[0]) / aw * 100}%;height:${(pb[3] - pb[1]) / ah * 100}%`;
+        if (m && m.image) { const u = `url("${cupImg(m.image)}")`; lift.style.webkitMaskImage = u; lift.style.maskImage = u; }
+        b.appendChild(lift);
         if (!m) { b.classList.add('soldout'); b.setAttribute('aria-label', 'เมนูนี้หมดชั่วคราว'); b.onclick = () => toast('เมนูนี้หมดชั่วคราวค่ะ'); }
         else { b.setAttribute('aria-label', m.name + ' ' + baht(m.price)); b.onclick = () => openItem(m, b); }
         poster.appendChild(b);
@@ -360,7 +368,7 @@ function fly(el, from, uniformBy) {
 }
 function openItem(m, spotEl) {
     sel = { m, temp: '', sweet: 100, qty: 1, spot: spotEl };
-    $('pImg').src = cupImg(m.image); $('pImg').classList.toggle('hidden', !m.image); $('pImg').alt = m.name;
+    $('pImg').src = cupImg(m.image); $('piece').classList.toggle('hidden', !m.image); $('pImg').alt = m.name;
     $('pName').textContent = m.name; $('pSub').textContent = m.detail || ''; $('pPrice').textContent = baht(m.price);
     $('tempSec').classList.toggle('hidden', !m.temp);
     $('temp').className = 'temp'; document.querySelectorAll('#temp button').forEach(b => b.classList.remove('on'));
@@ -369,13 +377,13 @@ function openItem(m, spotEl) {
     renderSweet(false); refreshAdd();
     // รีสตาร์ตแอนิเมชัน
     const sheet = $('sheet'); sheet.classList.remove('hidden', 'closing');
-    sheet.querySelectorAll('.sheet-bg,.fade').forEach(e => { e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; });
+    sheet.querySelectorAll('.sheet-bg,.fade,.piece').forEach(e => { e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; });
     $('backdrop').classList.remove('hidden'); requestAnimationFrame(() => $('backdrop').classList.add('show'));
     sheet.scrollTop = 0;
     if (spotEl && SPOTS[m.id]) {
         spotEl.classList.add('lifted');
         const sp = SPOTS[m.id];
-        fly($('pImg'), screenRect(spotEl, sp.cup), 'w');
+        fly($('pImg'), screenRect(spotEl, pieceBox(sp.cup)), 'w');
         fly($('pName'), screenRect(spotEl, sp.label), 'h');
     }
 }
