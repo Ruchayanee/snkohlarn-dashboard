@@ -55,6 +55,33 @@
         .form-group input[type="number"] { font-variant-numeric: tabular-nums; }
         .slip-preview-container { background: #fff9ed; border: 1px solid #efc778; padding: 15px; border-radius: 15px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; gap: 14px; }
         @media (max-width: 480px) { body { padding: 10px 8px 32px; } .container { padding: 16px 13px; border-radius: 18px; } .admin-section { padding: 14px; } .room-row { padding: 13px; } .slip-preview-container { align-items: flex-start; flex-direction: column; } }
+        .line-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 7px; font-size: 12px; color: var(--muted); }
+        .line-tools button { background: #edf5f1; color: #246b56; border: 1px solid #b9d9ca; padding: 6px 10px; border-radius: 8px; cursor: pointer; font-family: 'Kanit'; font-size: 12px; }
+        .line-tools .warn { color: #b45309; font-weight: 500; }
+        .line-tools .ok { color: #2e8066; font-weight: 500; }
+        .line-tools .suggest { background: #fff7ed; color: #9a3412; border-color: #fdba74; }
+        .cal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+        .cal-head h2 { margin: 0 !important; font-size: 18px; }
+        .cal-nav { background: #fff; border: 1px solid #d8dde5; border-radius: 9px; padding: 7px 12px; cursor: pointer; font-family: 'Kanit'; font-size: 14px; }
+        .cal-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+        .cal-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
+        .cal-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid #e4e7eb; border-radius: 12px; background: #fff; }
+        .cal-table { border-collapse: separate; border-spacing: 0; font-size: 12px; min-width: 100%; }
+        .cal-table th, .cal-table td { text-align: center; padding: 0; border-bottom: 1px solid #f0f1f3; border-right: 1px solid #f0f1f3; }
+        .cal-table thead th { background: #f8f9fa; font-weight: 500; color: #4b5563; padding: 5px 0; min-width: 32px; line-height: 1.2; }
+        .cal-table thead th small { display: block; font-size: 10px; color: #9aa1ab; font-weight: 400; }
+        .cal-table .room-col { position: sticky; left: 0; z-index: 1; background: #fff; text-align: left; padding: 6px 8px; min-width: 74px; white-space: nowrap; font-weight: 500; color: var(--navy); box-shadow: 1px 0 0 #e4e7eb; }
+        .cal-table thead .room-col { background: #f8f9fa; z-index: 2; }
+        .cal-table .room-col small { display: block; font-size: 10px; color: #9aa1ab; font-weight: 400; }
+        .cal-cell { height: 34px; }
+        .cal-cell.free { cursor: pointer; }
+        .cal-cell.free:hover { background: #edf5f1; }
+        .cal-cell.booked { background: #253448; }
+        .cal-cell.past { opacity: .35; cursor: default; }
+        .cal-table .today { box-shadow: inset 0 0 0 2px #c87528; }
+        .cal-table tfoot td { background: #f8f9fa; font-weight: 600; padding: 6px 0; color: #2e8066; }
+        .cal-table tfoot td.full { color: #b94a48; }
+        .cal-note { font-size: 12px; color: var(--muted); margin-top: 8px; }
     </style>
 </head>
 <body>
@@ -73,6 +100,7 @@
     <div class="mode-selector">
         <button class="mode-btn active" id="modeBooking" onclick="switchMode('booking')">📝 สร้างการจอง</button>
         <button class="mode-btn" id="modeManage" onclick="switchMode('manage')">📋 รายการจอง</button>
+        <button class="mode-btn" id="modeCalendar" onclick="switchMode('calendar')">🗓️ ปฏิทินห้อง</button>
     </div>
 
     <div id="bookingFields">
@@ -97,7 +125,9 @@
             </div>
             <div class="form-group" id="lineNameGroup">
                 <label style="color: #27ae60;">💬 ชื่อ LINE ลูกค้า</label>
-                <input type="text" id="lineName" placeholder="พิมพ์ชื่อให้ตรงกับในชีต LineUsers">
+                <input type="text" id="lineName" list="lineUserOptions" autocomplete="off" placeholder="พิมพ์บางส่วนของชื่อ แล้วเลือกจากรายการ" oninput="checkLineName()" onfocus="autoLoadLineUsers()">
+                <datalist id="lineUserOptions"></datalist>
+                <div class="line-tools"><button type="button" id="loadLineUsersBtn" onclick="loadLineUsers(true)">📋 โหลดรายชื่อ LINE</button><span id="lineNameStatus">โหลดรายชื่อเพื่อเลือกชื่อที่ตรงกับระบบ (ใช้ PIN แอดมิน)</span></div>
             </div>
         </div>
 
@@ -172,6 +202,17 @@
     </div>
 
     <div id="manageSection" class="sub-panel"><h2 style="margin-top:0; color: #2980b9; border-left-color: #2980b9;">📋 รายการจองปัจจุบัน</h2><button class="action-btn" onclick="loadBookings()" style="background-color: #3498db; margin-bottom: 15px;">🔄 โหลดรายการล่าสุด</button><div id="loadingManage">⏳ กำลังโหลดรายการจอง...</div><div id="bookingListContainer"></div></div>
+    <div id="calendarSection" class="sub-panel">
+        <div class="cal-head">
+            <button class="cal-nav" onclick="shiftCalendarMonth(-1)" aria-label="เดือนก่อน">◀</button>
+            <h2 id="calTitle">ปฏิทินห้อง</h2>
+            <button class="cal-nav" onclick="shiftCalendarMonth(1)" aria-label="เดือนถัดไป">▶</button>
+        </div>
+        <div class="cal-legend"><span><i style="background:#253448"></i>มีคนพัก</span><span><i style="background:#fff;border:1px solid #d8dde5"></i>ว่าง (แตะเพื่อจอง)</span><span><i style="box-shadow:inset 0 0 0 2px #c87528"></i>วันนี้</span></div>
+        <div id="calStatus" class="cal-note">⏳ กำลังโหลดห้องว่าง...</div>
+        <div class="cal-wrap"><table class="cal-table" id="calTable"></table></div>
+        <div class="cal-note">ตัวเลขแถวล่าง = จำนวนห้องที่ยังว่างในคืนนั้น (จาก 10 ห้อง) · <a href="#" onclick="loadCalendar(true); return false;">โหลดใหม่</a></div>
+    </div>
     <div id="summaryResult"></div>
 </div>
 
@@ -307,7 +348,7 @@ function clearPendingData(){ sessionStorage.removeItem('pendingBooking'); const 
 function normalizeBookedRooms(dict){ const out={}; Object.keys(dict).forEach(date=>{ const rooms=new Set(); (Array.isArray(dict[date])?dict[date]:[]).forEach(v=>(String(v).match(/\d+/g)||[]).forEach(no=>{ if(+no>=1&&+no<=10) rooms.add(String(+no)); })); out[date]=Array.from(rooms); }); return out; }
 function fetchBookedRooms(){ const cin=document.getElementById('checkIn').value; const cout=document.getElementById('checkOut').value; if(!cin) return; document.getElementById('loadingRooms').style.display='inline'; fetch(`${BACKEND_URL}?action=getBookedRoomsDict&cin=${encodeURIComponent(cin)}&cout=${encodeURIComponent(cout||cin)}${editingGroupKey?'&excludeGroupKey='+encodeURIComponent(editingGroupKey):''}`).then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(res=>{ if(!res||typeof res!=='object'||res.status==='error') throw new Error((res&&res.message)||'ข้อมูลห้องไม่ถูกต้อง'); globalBookedRooms=normalizeBookedRooms(res); applyRoomLocks(); document.getElementById('loadingRooms').style.display='none'; }).catch(err=>{ document.getElementById('loadingRooms').style.display='none'; alert('⚠️ เช็กห้องว่างไม่สำเร็จ ('+err.message+') ห้องที่ถูกจองอาจยังไม่ถูกล็อก กรุณาเลือกวันที่ใหม่อีกครั้ง'); }); }
 function applyRoomLocks(){ const cin=document.getElementById('checkIn').value; const cout=document.getElementById('checkOut').value; if(!cin) return; let checkInDateObj=new Date(cin); if(roomMode==='single'){ let nights=1; if(cout) nights=Math.max(1,Math.ceil((new Date(cout)-new Date(cin))/86400000)); let lockedRoomsForStay=new Set(); for(let n=0;n<nights;n++){ let currentNight=new Date(checkInDateObj); currentNight.setDate(currentNight.getDate()+n); let dateStr=currentNight.getFullYear()+"-"+String(currentNight.getMonth()+1).padStart(2,'0')+"-"+String(currentNight.getDate()).padStart(2,'0'); if(globalBookedRooms[dateStr]) globalBookedRooms[dateStr].forEach(r=>lockedRoomsForStay.add(r)); } document.querySelectorAll('#singleRoomArea .room-cb').forEach(cb=>{ const lbl=cb.parentElement; if(lockedRoomsForStay.has(cb.value)){ cb.disabled=true; cb.checked=false; lbl.classList.add('locked'); lbl.title='ไม่ว่าง'; } else { cb.disabled=false; lbl.classList.remove('locked'); lbl.title=''; } }); } else { document.querySelectorAll('.night-block').forEach(block=>{ const n=parseInt(block.getAttribute('data-night')); let currentNight=new Date(checkInDateObj); currentNight.setDate(currentNight.getDate()+(n-1)); let dateStr=currentNight.getFullYear()+"-"+String(currentNight.getMonth()+1).padStart(2,'0')+"-"+String(currentNight.getDate()).padStart(2,'0'); let lockedRoomsTonight=globalBookedRooms[dateStr]||[]; block.querySelectorAll('.room-cb').forEach(cb=>{ const lbl=cb.parentElement; if(lockedRoomsTonight.includes(cb.value)){ cb.disabled=true; cb.checked=false; lbl.classList.add('locked'); } else { cb.disabled=false; lbl.classList.remove('locked'); } }); }); } document.querySelectorAll('.room-row').forEach(row=>{ const qtyInput=row.querySelector('.roomCount, .mixed-qty'); if(qtyInput) qtyInput.value=row.querySelectorAll('.room-cb:checked').length; }); }
-function switchMode(m){ currentMode=m; document.getElementById('bookingFields').style.display=(m==='booking')?'block':'none'; document.getElementById('manageSection').style.display=(m==='manage')?'block':'none'; document.getElementById('summaryResult').style.display='none'; document.getElementById('sendLineBtn').style.display='none'; if(m==='manage') loadBookings(); }
+function switchMode(m){ currentMode=m; document.getElementById('bookingFields').style.display=(m==='booking')?'block':'none'; document.getElementById('manageSection').style.display=(m==='manage')?'block':'none'; document.getElementById('calendarSection').style.display=(m==='calendar')?'block':'none'; document.getElementById('summaryResult').style.display='none'; document.getElementById('sendLineBtn').style.display='none'; [['modeBooking','booking'],['modeManage','manage'],['modeCalendar','calendar']].forEach(([id,k])=>{ const b=document.getElementById(id); if(b) b.classList.toggle('active',k===m); }); if(m==='manage') loadBookings(); if(m==='calendar') loadCalendar(false); }
 function toggleWalkinMode(){ const channel=document.getElementById('bookingChannel').value; const lineGroup=document.getElementById('lineNameGroup'); const sendBtn=document.getElementById('sendLineBtn'); if(channel==='walkin'){ lineGroup.style.display='none'; document.getElementById('lineName').value=''; if(sendBtn.style.display!=='none') sendBtn.innerText='💾 2. บันทึกลงระบบบัญชี'; } else { lineGroup.style.display='block'; if(sendBtn.style.display!=='none') sendBtn.innerText='🚀 2. บันทึกบัญชี & ส่งการ์ด LINE'; } }
 function switchType(t){ roomMode=t; document.getElementById('btnSingle').classList.toggle('active',t==='single'); document.getElementById('btnMixed').classList.toggle('active',t==='mixed'); document.getElementById('singleRoomArea').style.display=(t==='single')?'block':'none'; document.getElementById('mixedRoomArea').style.display=(t==='mixed')?'block':'none'; updateNightCount(); }
 function handleRoomTypeChange(selectElem){ const priceInput=selectElem.closest('.room-row').querySelector('input[type="number"]'); if(priceInput) priceInput.value=ROOM_DATA[selectElem.value].price; const row=selectElem.closest('.room-row'); const type=selectElem.value; const container=row.querySelector('.checkbox-container'); const qtyInput=row.querySelector('.roomCount, .mixed-qty'); container.innerHTML=''; qtyInput.value=0; ROOM_NUMBERS[type].forEach(num=>{ const lbl=document.createElement('label'); lbl.className='room-cb-label'; const cb=document.createElement('input'); cb.type='checkbox'; cb.value=num; cb.className='room-cb'; cb.onchange=function(){ if(this.checked) lbl.classList.add('checked'); else lbl.classList.remove('checked'); qtyInput.value=row.querySelectorAll('.room-cb:checked').length; }; lbl.appendChild(cb); lbl.appendChild(document.createTextNode(` ห้อง ${num}`)); container.appendChild(lbl); }); applyRoomLocks(); }
@@ -344,6 +385,7 @@ function submitToBackend(){
     // ช่อง LINE อาจถูกแก้หลังกดตรวจสอบ (เช่น แก้ชื่อ LINE แล้วลองส่งการ์ดใหม่) — ไม่ทำให้รหัสคำขอเปลี่ยน
     if(currentPayload.channel==='online') currentPayload.lineName=document.getElementById('lineName').value.trim();
     if(currentPayload.channel==='online'&&!currentPayload.lineName){ alert('⚠️ กรอกชื่อ LINE ด้วยครับ'); return; }
+    if(currentPayload.channel==='online'&&lineUserNames&&!lineUserNames.includes(currentPayload.lineName)&&!confirm('⚠️ ชื่อ LINE "'+currentPayload.lineName+'" ไม่อยู่ในรายชื่อ LINE ของร้าน\nระบบจะบันทึกการจอง แต่ส่งการ์ดไปหาลูกค้าไม่ได้\n\nต้องการบันทึกต่อไหม?')) return;
     currentPayload.requestId = requestIdFor(currentPayload);
     isSubmittingBooking = true;
     setSendButton('⏳ กำลังบันทึก...', false);
@@ -509,6 +551,106 @@ function cancelBooking(groupKey, custName) {
         alert('✅ ยกเลิกบิลสำเร็จ');
         loadBookings();
     }).catch(err => alert('ยกเลิกบิลไม่สำเร็จ: ' + err.message));
+}
+
+// ===== ข้อ 4: เลือกชื่อ LINE จากรายชื่อในระบบ (ต้องใช้ PIN แอดมิน; หลังบ้านไม่ส่ง userId มา) =====
+let lineUserNames = null; let loadingLineUsers = false;
+function normLineName(v){ return String(v||'').replace(/[\s.\-_·•]+/g,'').toLowerCase(); }
+function setLineStatus(text, cls, suggestion){
+    const el = document.getElementById('lineNameStatus'); if(!el) return;
+    el.textContent = text; el.className = cls || '';
+    const old = document.getElementById('lineSuggestBtn'); if(old) old.remove();
+    if(suggestion){ const b=document.createElement('button'); b.type='button'; b.id='lineSuggestBtn'; b.className='suggest'; b.textContent='ใช้ "'+suggestion+'"'; b.onclick=()=>{ document.getElementById('lineName').value=suggestion; checkLineName(); }; el.after(b); }
+}
+function autoLoadLineUsers(){ if(!lineUserNames && sessionStorage.getItem('slipAdminPin')) loadLineUsers(false); }
+async function loadLineUsers(askPin){
+    if(loadingLineUsers) return;
+    let pin = sessionStorage.getItem('slipAdminPin');
+    if(!pin && askPin){ pin=(prompt('กรอก PIN แอดมินเพื่อโหลดรายชื่อ LINE')||'').trim(); if(pin) sessionStorage.setItem('slipAdminPin', pin); }
+    if(!pin) return;
+    loadingLineUsers = true; setLineStatus('⏳ กำลังโหลดรายชื่อ...', '');
+    try{
+        const res = await callAPI('listLineUsers', { adminPin: pin });
+        if(!res || res.status!=='success' || !Array.isArray(res.users)){
+            if(res && res.code==='UNAUTHORIZED') sessionStorage.removeItem('slipAdminPin');
+            setLineStatus('โหลดรายชื่อไม่สำเร็จ: '+((res&&res.message)||'หลังบ้านยังไม่รองรับ (ต้อง deploy เวอร์ชันใหม่)'), 'warn'); return;
+        }
+        lineUserNames = res.users.map(u=>u.name);
+        const list = document.getElementById('lineUserOptions'); list.textContent='';
+        res.users.forEach(u=>{ const o=document.createElement('option'); o.value=u.name; if(u.lastSeen) o.label='ทักล่าสุด '+u.lastSeen; list.appendChild(o); });
+        document.getElementById('loadLineUsersBtn').textContent='🔄 โหลดใหม่';
+        checkLineName();
+    } catch(err){ setLineStatus('โหลดรายชื่อไม่สำเร็จ: '+err.message, 'warn'); }
+    finally{ loadingLineUsers = false; }
+}
+function checkLineName(){
+    if(!lineUserNames) return;
+    const v = document.getElementById('lineName').value.trim();
+    if(!v){ setLineStatus('มีรายชื่อ '+lineUserNames.length+' คน — พิมพ์บางส่วนของชื่อแล้วเลือก', ''); return; }
+    if(lineUserNames.includes(v)){ setLineStatus('✅ ชื่อนี้อยู่ในระบบ ส่งการ์ดได้', 'ok'); return; }
+    const n = normLineName(v);
+    const close = lineUserNames.find(x=>normLineName(x)===n) || (n.length>=3 ? lineUserNames.find(x=>normLineName(x).includes(n)) : null);
+    setLineStatus('⚠️ ไม่พบชื่อนี้ในรายชื่อ LINE — การ์ดจะส่งไม่ถึง', 'warn', close || null);
+}
+
+// ===== ข้อ 6: ปฏิทินห้องรายเดือน (ห้อง 1-10 × วัน) =====
+let calMonth = null; let calBooked = null;
+const TH_MONTHS = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const TH_DOW = ['อา','จ','อ','พ','พฤ','ศ','ส'];
+function ymd(y,m,d){ return y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'); }
+function roomTypeOf(room){ for(const k of Object.keys(ROOM_NUMBERS)){ if(ROOM_NUMBERS[k].includes(String(room))) return k; } return 'std'; }
+function shiftCalendarMonth(n){ if(!calMonth) return; calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth()+n, 1); renderCalendar(); }
+async function loadCalendar(force){
+    if(!calMonth){ const t=new Date(); calMonth=new Date(t.getFullYear(), t.getMonth(), 1); }
+    const status = document.getElementById('calStatus');
+    if(calBooked && !force){ renderCalendar(); return; }
+    status.style.display='block'; status.textContent='⏳ กำลังโหลดห้องว่าง...';
+    try{
+        const r = await fetch(`${BACKEND_URL}?action=getBookedRoomsDict&cin=${ymd(calMonth.getFullYear(),calMonth.getMonth(),1)}&cout=${ymd(calMonth.getFullYear(),calMonth.getMonth()+1,1)}`);
+        if(!r.ok) throw new Error('HTTP '+r.status);
+        const res = await r.json();
+        if(!res || typeof res!=='object' || res.status==='error') throw new Error((res&&res.message)||'ข้อมูลห้องไม่ถูกต้อง');
+        calBooked = normalizeBookedRooms(res);
+        status.style.display='none';
+        renderCalendar();
+    } catch(err){ status.style.display='block'; status.textContent='⚠️ โหลดห้องว่างไม่สำเร็จ ('+err.message+') — กด "โหลดใหม่"'; }
+}
+function renderCalendar(){
+    const table = document.getElementById('calTable'); if(!table || !calBooked) return;
+    const y=calMonth.getFullYear(), m=calMonth.getMonth(), days=new Date(y,m+1,0).getDate();
+    const now=new Date(); const todayKey=ymd(now.getFullYear(),now.getMonth(),now.getDate());
+    document.getElementById('calTitle').textContent = TH_MONTHS[m]+' '+(y+543);
+    const rooms=['1','2','3','4','5','6','7','8','9','10'];
+    let head='<thead><tr><th class="room-col">ห้อง</th>';
+    for(let d=1; d<=days; d++){ const k=ymd(y,m,d); head+=`<th class="${k===todayKey?'today':''}">${d}<small>${TH_DOW[new Date(y,m,d).getDay()]}</small></th>`; }
+    head+='</tr></thead>';
+    let body='<tbody>';
+    rooms.forEach(room=>{
+        body+=`<tr><td class="room-col">ห้อง ${room}<small>${ROOM_DATA[roomTypeOf(room)].name}</small></td>`;
+        for(let d=1; d<=days; d++){
+            const k=ymd(y,m,d); const booked=(calBooked[k]||[]).includes(room); const past=k<todayKey;
+            const cls=['cal-cell', booked?'booked':'free', past?'past':'', k===todayKey?'today':''].join(' ');
+            const act=(!booked&&!past)?` onclick="startBookingFromCalendar('${k}','${room}')"`:'';
+            body+=`<td class="${cls}" title="ห้อง ${room} · ${d} ${TH_MONTHS[m]}${booked?' · มีคนพัก':past?'':' · ว่าง แตะเพื่อจอง'}"${act}></td>`;
+        }
+        body+='</tr>';
+    });
+    body+='</tbody><tfoot><tr><td class="room-col">ว่าง</td>';
+    for(let d=1; d<=days; d++){ const k=ymd(y,m,d); const free=rooms.length-(calBooked[k]||[]).filter(r=>rooms.includes(r)).length; body+=`<td class="${free===0?'full':''}">${free}</td>`; }
+    body+='</tr></tfoot>';
+    table.innerHTML = head+body;
+    const wrap=table.parentElement; const tCell=table.querySelector('thead th.today');
+    if(tCell) wrap.scrollLeft = Math.max(0, tCell.offsetLeft-120);
+}
+function startBookingFromCalendar(dateKey, room){
+    switchMode('booking'); switchType('single');
+    const next=new Date(dateKey+'T00:00:00'); next.setDate(next.getDate()+1);
+    document.getElementById('checkIn').value=dateKey;
+    document.getElementById('checkOut').value=ymd(next.getFullYear(),next.getMonth(),next.getDate());
+    const sel=document.querySelector('#roomRowsContainer .mainRoomType');
+    if(sel){ sel.value=roomTypeOf(room); handleRoomTypeChange(sel); const cb=sel.closest('.room-row').querySelector(`.room-cb[value="${room}"]`); if(cb&&!cb.disabled&&!cb.checked) cb.click(); }
+    updateNightCount(); fetchBookedRooms();
+    document.getElementById('checkIn').scrollIntoView({behavior:'smooth', block:'center'});
 }
 </script>
 </body>
