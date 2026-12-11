@@ -341,7 +341,7 @@ function renderSlipQueue(){
         box.appendChild(row);
     });
 }
-window.onload = function() { document.querySelectorAll('.mainRoomType').forEach(sel => handleRoomTypeChange(sel)); const pendingBooking = sessionStorage.getItem('pendingBooking'); if (pendingBooking) { let data = {}; try { data = JSON.parse(pendingBooking) || {}; } catch (e) { sessionStorage.removeItem('pendingBooking'); } if (data.mode === 'edit') { sessionStorage.removeItem('pendingBooking'); renderSlipQueue(); openBookingFromSlip(data.editGroupKey); return; } if(data.name || data.custName) document.getElementById('custName').value = data.name || data.custName; if(data.phone || data.contactSource) document.getElementById('contactSource').value = data.phone || data.contactSource; if(data.line || data.lineName) { document.getElementById('bookingChannel').value = 'online'; toggleWalkinMode(); document.getElementById('lineName').value = data.line || data.lineName; } const slipUrl = safeSlipUrl(data.slip || data.slipUrl); const lineLabel = escapeHtml(data.line || data.lineName || '-'); renderSlipQueue(); if (data.slipId || data.rowId || slipUrl) document.getElementById('pendingSlipArea').innerHTML = `<div class="slip-preview-container" id="slipBox"><div style="flex:1;"><p style="margin:0; font-weight:bold; color:#d35400; font-size:14px;">📢 ข้อมูลรอการจอง (โอนสลิปแล้ว)</p><p style="margin:5px 0; font-size:11px; color:#666;">ส่งมาจาก Line: <b>${lineLabel}</b></p><button onclick="clearPendingData()" style="background:#e74c3c; color:white; border:none; padding:4px 8px; border-radius:5px; font-size:10px; cursor:pointer; margin-top:5px;">ล้างข้อมูลที่ค้างไว้</button></div><div>${slipUrl ? `<a href="${escapeHtml(slipUrl)}" target="_blank" rel="noopener noreferrer" style="background:#fff; border:2px solid #3498db; color:#3498db; padding:10px 15px; border-radius:12px; font-size:13px; font-weight:bold; text-decoration:none; display:inline-flex;">🖼️ คลิกเพื่อดูสลิป</a>` : '<span style="font-size:12px; color:#c0392b;">ไม่มีลิงก์สลิป</span>'}</div></div>`; } if(new URLSearchParams(window.location.search).get('mode') === 'manage') switchMode('manage'); renderSlipQueue(); };
+window.onload = function() { document.querySelectorAll('.mainRoomType').forEach(sel => handleRoomTypeChange(sel)); const pendingBooking = sessionStorage.getItem('pendingBooking'); if (pendingBooking) { let data = {}; try { data = JSON.parse(pendingBooking) || {}; } catch (e) { sessionStorage.removeItem('pendingBooking'); } if (data.mode === 'edit') { sessionStorage.removeItem('pendingBooking'); renderSlipQueue(); openBookingFromSlip(data.editGroupKey); return; } if(data.name || data.custName) document.getElementById('custName').value = data.name || data.custName; if(data.phone || data.contactSource) document.getElementById('contactSource').value = data.phone || data.contactSource; if(data.line || data.lineName) { document.getElementById('bookingChannel').value = 'online'; toggleWalkinMode(); document.getElementById('lineName').value = data.line || data.lineName; } const slipUrl = safeSlipUrl(data.slip || data.slipUrl); const lineLabel = escapeHtml(data.line || data.lineName || '-'); renderSlipQueue(); if (data.slipId || data.rowId || slipUrl) document.getElementById('pendingSlipArea').innerHTML = `<div class="slip-preview-container" id="slipBox"><div style="flex:1;"><p style="margin:0; font-weight:bold; color:#d35400; font-size:14px;">📢 ข้อมูลรอการจอง (โอนสลิปแล้ว)</p><p style="margin:5px 0; font-size:11px; color:#666;">ส่งมาจาก Line: <b>${lineLabel}</b></p><button onclick="clearPendingData()" style="background:#e74c3c; color:white; border:none; padding:4px 8px; border-radius:5px; font-size:10px; cursor:pointer; margin-top:5px;">ล้างข้อมูลที่ค้างไว้</button></div><div>${slipUrl ? `<a href="${escapeHtml(slipUrl)}" target="_blank" rel="noopener noreferrer" style="background:#fff; border:2px solid #3498db; color:#3498db; padding:10px 15px; border-radius:12px; font-size:13px; font-weight:bold; text-decoration:none; display:inline-flex;">🖼️ คลิกเพื่อดูสลิป</a>` : '<span style="font-size:12px; color:#c0392b;">ไม่มีลิงก์สลิป</span>'}</div></div>`; } if(new URLSearchParams(window.location.search).get('mode') === 'manage') switchMode('manage'); renderSlipQueue(); checkPrefilledLineName(); };
 function safeSlipUrl(value) { try { const u = new URL(String(value || '').trim()); return u.protocol === 'https:' ? u.href : ''; } catch (e) { return ''; } }
 function clearPendingData(){ sessionStorage.removeItem('pendingBooking'); const box=document.getElementById('pendingSlipArea'); if(box) box.innerHTML=''; }
 // ชีตบางแถวกรอกหลายห้องในช่องเดียว เช่น "1 และ 2" จึงแยกเลขห้อง 1-10 ทุกตัวออกมาเพื่อให้ล็อกห้องครบ
@@ -536,6 +536,7 @@ function editBooking(groupKey, custName, contact, lineName) {
     document.getElementById('contactSource').value = contact.replace('Walk-in: ', '').trim();
     toggleWalkinMode();
     document.getElementById('lineName').value = isWalkin ? '' : lineName;
+    if (!isWalkin && lineName) { if (lineUserNames) checkLineName(); else autoLoadLineUsers(); }
     editingGroupKey = String(groupKey);
     currentPayload = null;
     document.getElementById('editBannerName').textContent = custName;
@@ -554,27 +555,37 @@ function cancelBooking(groupKey, custName) {
 }
 
 // ===== ข้อ 4: เลือกชื่อ LINE จากรายชื่อในระบบ (ต้องใช้ PIN แอดมิน; หลังบ้านไม่ส่ง userId มา) =====
-let lineUserNames = null; let loadingLineUsers = false;
+let lineUserNames = null; let loadingLineUsers = false; let lineUsersPinRejected = false;
 function normLineName(v){ return String(v||'').replace(/[\s.\-_·•]+/g,'').toLowerCase(); }
 function setLineStatus(text, cls, suggestion){
     const el = document.getElementById('lineNameStatus'); if(!el) return;
     el.textContent = text; el.className = cls || '';
-    const old = document.getElementById('lineSuggestBtn'); if(old) old.remove();
+    const old = document.getElementById('lineSuggestBtn'); if(old && typeof old.remove==='function') old.remove();
     if(suggestion){ const b=document.createElement('button'); b.type='button'; b.id='lineSuggestBtn'; b.className='suggest'; b.textContent='ใช้ "'+suggestion+'"'; b.onclick=()=>{ document.getElementById('lineName').value=suggestion; checkLineName(); }; el.after(b); }
 }
-function autoLoadLineUsers(){ if(!lineUserNames && sessionStorage.getItem('slipAdminPin')) loadLineUsers(false); }
+function autoLoadLineUsers(){ if(!lineUserNames && !lineUsersPinRejected && sessionStorage.getItem('slipAdminPin')) loadLineUsers(false); }
+// ชื่อ LINE ที่เด้งมาจากหน้าตรวจสอบการโอน → เช็กกับรายชื่อทันทีที่เปิดหน้า (ถ้าเคยใส่ PIN ในแท็บนี้แล้ว)
+function checkPrefilledLineName(){
+    const v = document.getElementById('lineName').value.trim();
+    if (!v) return;
+    if (sessionStorage.getItem('slipAdminPin')) loadLineUsers(false);
+    else setLineStatus('กด "📋 โหลดรายชื่อ LINE" เพื่อเช็กว่าชื่อนี้ตรงกับในระบบ', '');
+}
 async function loadLineUsers(askPin){
     if(loadingLineUsers) return;
-    let pin = sessionStorage.getItem('slipAdminPin');
-    if(!pin && askPin){ pin=(prompt('กรอก PIN แอดมินเพื่อโหลดรายชื่อ LINE')||'').trim(); if(pin) sessionStorage.setItem('slipAdminPin', pin); }
-    if(!pin) return;
+    let pin = sessionStorage.getItem('slipAdminPin'); let typed = false;
+    if(askPin && (!pin || lineUsersPinRejected)){ pin=(prompt('กรอก PIN แอดมินเพื่อโหลดรายชื่อ LINE')||'').trim(); typed = true; }
+    if(!pin || (!askPin && lineUsersPinRejected)) return;
     loadingLineUsers = true; setLineStatus('⏳ กำลังโหลดรายชื่อ...', '');
     try{
         const res = await callAPI('listLineUsers', { adminPin: pin });
         if(!res || res.status!=='success' || !Array.isArray(res.users)){
-            if(res && res.code==='UNAUTHORIZED') sessionStorage.removeItem('slipAdminPin');
+            // PIN ไม่ผ่าน: ไม่ลบ PIN ที่ใช้อนุมัติสลิป แค่หยุดโหลดอัตโนมัติ แล้วให้กดปุ่มใส่ใหม่
+            if(res && (res.code==='UNAUTHORIZED' || res.code==='LOCKED')){ lineUsersPinRejected = true; setLineStatus(res.message+' — กดปุ่มเพื่อใส่ PIN ใหม่', 'warn'); return; }
             setLineStatus('โหลดรายชื่อไม่สำเร็จ: '+((res&&res.message)||'หลังบ้านยังไม่รองรับ (ต้อง deploy เวอร์ชันใหม่)'), 'warn'); return;
         }
+        lineUsersPinRejected = false;
+        if(typed) sessionStorage.setItem('slipAdminPin', pin);
         lineUserNames = res.users.map(u=>u.name);
         const list = document.getElementById('lineUserOptions'); list.textContent='';
         res.users.forEach(u=>{ const o=document.createElement('option'); o.value=u.name; if(u.lastSeen) o.label='ทักล่าสุด '+u.lastSeen; list.appendChild(o); });
