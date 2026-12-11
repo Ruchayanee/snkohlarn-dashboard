@@ -268,7 +268,7 @@ const SLIP_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 function getAdminPin(forcePrompt){
     let pin = sessionStorage.getItem('slipAdminPin');
     if (!pin || forcePrompt) {
-        pin = (prompt('กรอก PIN แอดมินเพื่ออนุมัติสลิป') || '').trim();
+        pin = (prompt('กรอก PIN แอดมิน') || '').trim();
         if (!pin) return '';
         sessionStorage.setItem('slipAdminPin', pin);
     }
@@ -474,8 +474,16 @@ function loadBookings(){
     const container = document.getElementById('bookingListContainer');
     loading.style.display = 'block';
     container.innerHTML = '';
-    callAPI('getActiveBookings').then(data => {
+    // รายการจองมีชื่อ/เบอร์/LINE ลูกค้า → ต้องใช้ PIN แอดมิน
+    const pin = getAdminPin(false);
+    if (!pin) { loading.style.display = 'none'; container.innerHTML = bookingPinHtml('ต้องใส่ PIN แอดมินเพื่อดูรายการจอง'); return; }
+    callAPI('getActiveBookings', { adminPin: pin }).then(data => {
         loading.style.display = 'none';
+        if (data && (data.code === 'UNAUTHORIZED' || data.code === 'LOCKED')) {
+            if (data.code === 'UNAUTHORIZED') sessionStorage.removeItem('slipAdminPin');
+            container.innerHTML = bookingPinHtml(data.message || 'PIN แอดมินไม่ถูกต้อง');
+            return;
+        }
         if (data && !Array.isArray(data) && data.status === 'error') throw new Error(data.message || 'หลังบ้านแจ้งข้อผิดพลาด');
         if(!Array.isArray(data) || data.length === 0){
             container.innerHTML = '<p style="text-align:center; color:#888;">ไม่พบข้อมูลการจอง</p>';
@@ -506,6 +514,10 @@ function loadBookings(){
         container.innerHTML = '<p style="color:red;">โหลดข้อมูลไม่สำเร็จ: ' + escapeHtml(err.message) + '</p>';
     });
 }
+function bookingPinHtml(message) {
+    return '<p style="color:#b84444; text-align:center;">' + escapeHtml(message) + '</p>'
+        + '<p style="text-align:center;"><button class="btn-edit-card" onclick="sessionStorage.removeItem(\'slipAdminPin\'); loadBookings()">🔑 ใส่ PIN แอดมิน</button></p>';
+}
 // ชีตเก่าเก็บเบอร์เป็นตัวเลข เลข 0 นำหน้าจึงหาย (0812345678 → 812345678) เติมคืนก่อนใส่ฟอร์ม
 function restorePhone(contact) {
     return (typeof contact === 'number' && /^\d{8,9}$/.test(String(contact))) ? '0' + contact : (contact == null ? '' : String(contact));
@@ -519,7 +531,17 @@ async function openBookingFromSlip(groupKey) {
     };
     if (!/^\d{10,16}$/.test(String(groupKey || ''))) { pickFromList('สลิปนี้ยังไม่ได้ผูกกับบิล (อนุมัติจากระบบเก่า)'); return; }
     let res;
-    try { res = await callAPI('findBooking', { groupKey: String(groupKey) }); }
+    let pin = getAdminPin(false);
+    if (!pin) { pickFromList('ต้องใส่ PIN แอดมินเพื่อเปิดบิล'); return; }
+    try {
+        res = await callAPI('findBooking', { groupKey: String(groupKey), adminPin: pin });
+        if (res && res.code === 'UNAUTHORIZED') {
+            sessionStorage.removeItem('slipAdminPin');
+            pin = getAdminPin(true);
+            if (!pin) { pickFromList('ต้องใส่ PIN แอดมินเพื่อเปิดบิล'); return; }
+            res = await callAPI('findBooking', { groupKey: String(groupKey), adminPin: pin });
+        }
+    }
     catch (e) { pickFromList('เปิดบิลจากสลิปไม่สำเร็จ: ' + e.message); return; }
     if (!res || res.status !== 'success' || !res.groupKey) {
         pickFromList(res && res.code === 'NOT_FOUND' ? 'ไม่พบบิลที่ผูกกับสลิปนี้ (อาจถูกยกเลิกแล้ว)' : 'เปิดบิลจากสลิปไม่สำเร็จ (' + ((res && (res.message || res.code)) || 'หลังบ้านตอบไม่ถูกต้อง') + ')');

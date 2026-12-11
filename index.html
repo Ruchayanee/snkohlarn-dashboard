@@ -138,10 +138,11 @@
         async function checkPendingSlips() {
             if(!PENDING_API_URL) return;
             try {
-                const response = await fetch(PENDING_API_URL + "?action=getPending");
+                // pendingCount ตอบแค่ตัวเลข ไม่มีชื่อ/เบอร์/สลิปลูกค้า
+                const response = await fetch(PENDING_API_URL + "?action=pendingCount");
                 const result = await response.json();
-                if (result.status === "success" && result.data) {
-                    const pendingCount = result.data.filter(row => row[5] === "รอการตรวจสอบ").length;
+                if (result.status === "success" && typeof result.pending === "number") {
+                    const pendingCount = result.pending;
                     const badge = document.getElementById("slipBadge");
                     if (pendingCount > 0) {
                         badge.innerText = pendingCount;
