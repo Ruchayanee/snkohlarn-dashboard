@@ -398,8 +398,8 @@ function submitToBackend(){
     if(!currentPayload){ alert('⚠️ กรุณากดสร้างสรุปการจองก่อน'); return; }
     // ช่อง LINE อาจถูกแก้หลังกดตรวจสอบ (เช่น แก้ชื่อ LINE แล้วลองส่งการ์ดใหม่) — ไม่ทำให้รหัสคำขอเปลี่ยน
     if(currentPayload.channel==='online') currentPayload.lineName=document.getElementById('lineName').value.trim();
-    if(currentPayload.channel==='online'&&!currentPayload.lineName){ alert('⚠️ กรอกชื่อ LINE ด้วยครับ'); return; }
-    if(currentPayload.channel==='online'&&lineUserNames&&!lineUserNames.includes(currentPayload.lineName)&&!confirm('⚠️ ชื่อ LINE "'+currentPayload.lineName+'" ไม่อยู่ในรายชื่อ LINE ของร้าน\nระบบจะบันทึกการจอง แต่ส่งการ์ดไปหาลูกค้าไม่ได้\n\nต้องการบันทึกต่อไหม?')) return;
+    if(currentPayload.channel==='online'&&!currentPayload.lineName&&!currentPayload.slipId){ alert('⚠️ กรอกชื่อ LINE ด้วยครับ'); return; } // มีสลิป → ส่งการ์ดถึงบัญชีที่ส่งสลิปได้เลย
+    if(currentPayload.channel==='online'&&!currentPayload.slipId&&lineUserNames&&!lineUserNames.includes(currentPayload.lineName)&&!confirm('⚠️ ชื่อ LINE "'+currentPayload.lineName+'" ไม่อยู่ในรายชื่อ LINE ของร้าน\nระบบจะบันทึกการจอง แต่ส่งการ์ดไปหาลูกค้าไม่ได้\n\nต้องการบันทึกต่อไหม?')) return;
     currentPayload.requestId = requestIdFor(currentPayload);
     // บันทึกบิลต้องใช้ PIN แอดมิน (ส่งแยก ไม่ปนในข้อมูลบิล/รหัสคำขอ)
     if(!getAdminPin(false)){ alert('⚠️ ต้องใส่ PIN แอดมินก่อนบันทึกบิล'); return; }
