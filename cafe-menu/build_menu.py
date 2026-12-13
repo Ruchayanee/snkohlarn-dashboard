@@ -44,6 +44,14 @@ def main():
     if not items:
         print("ไม่มีรายการที่ใช้ได้ ไม่เปลี่ยนไฟล์")
         return 0
+    # เมนูเหมือนเดิม → ไม่เขียนไฟล์ (เวลาในข้อมูลเปลี่ยนทุกครั้งที่ดึง จะได้ไม่ commit ทุก 30 นาที)
+    try:
+        with open(os.path.join(HERE, "menu.json"), encoding="utf-8") as f:
+            if json.load(f).get("items") == items:
+                print("เมนูไม่เปลี่ยน", len(items), "รายการ")
+                return 0
+    except (OSError, ValueError):
+        pass
     updated = str(data.get("updated") or "")
     meta = {"shop": "Cafe Khunnay (SN Koh Larn)", "currency": "THB", "updated": updated,
             "note": "Synced from the CafeMenu sheet (on-sale items only). Hot/iced applies where hot_or_iced is true; sweetness 0/25/50/75/100%.",
