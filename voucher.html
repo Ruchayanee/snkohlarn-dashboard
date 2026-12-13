@@ -3,65 +3,46 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
     <title>E-Voucher | SN Kohlarn</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;700&display=swap');
-        body { 
-            font-family: 'Sarabun', sans-serif; 
+        body {
+            font-family: 'Sarabun', sans-serif;
             background: linear-gradient(135deg, #f8f5f2 0%, #d7ccc8 100%);
             min-height: 100vh;
-            padding: 20px; 
+            padding: 20px;
         }
-        
-        #voucher-content { 
-            background: white; 
-            width: 210mm; 
+        #voucher-content {
+            background: white;
+            width: 210mm;
             min-height: 290mm;
-            margin: 0 auto; 
-            padding: 35px 40px; 
+            margin: 0 auto;
+            padding: 30px 40px;
             box-sizing: border-box;
             border-top: 10px solid #a68b6d;
         }
-        
+        .policy li { margin-bottom: 2px; }
         @media screen and (max-width: 768px) {
             #voucher-content { width: 100%; min-height: auto; padding: 20px; }
             .btn-text { font-size: 0.85rem; }
         }
-
-        /* 🖨️ สไตล์บังคับ A4 1 หน้าเป๊ะๆ ไม่มีล้น */
+        /* 🖨️ A4 1 หน้า */
         @media print {
-            @page { 
-                size: A4 portrait; 
-                margin: 0; /* ลบระยะขอบกระดาษของเบราว์เซอร์ทิ้งให้หมด */
+            @page { size: A4 portrait; margin: 0; }
+            body { background: white !important; padding: 0 !important; margin: 0 !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            #btn-container, #line-warning, #v-status, .no-print { display: none !important; }
+            #voucher-content {
+                width: 210mm !important; height: 297mm !important; max-height: 297mm !important;
+                margin: 0 auto !important; padding: 12mm 18mm !important;
+                border: none !important; box-shadow: none !important; border-top: 10px solid #a68b6d !important;
+                overflow: hidden !important; page-break-after: avoid !important; page-break-inside: avoid !important;
             }
-            body { 
-                background: white !important; 
-                padding: 0 !important; 
-                margin: 0 !important;
-                -webkit-print-color-adjust: exact !important;
-                print-color-adjust: exact !important;
-            }
-            #btn-container, #line-warning { 
-                display: none !important; 
-            }
-            #voucher-content { 
-                width: 210mm !important;
-                height: 297mm !important; /* ล็อกความสูงเท่ากระดาษ A4 เป๊ะ */
-                max-height: 297mm !important;
-                margin: 0 auto !important; 
-                padding: 15mm 20mm !important; /* ลดขอบด้านในลงนิดนึงกันล้น */
-                border: none !important;
-                box-shadow: none !important;
-                border-top: 10px solid #a68b6d !important;
-                overflow: hidden !important; /* ตัดส่วนเกินที่ทำให้ล้นหน้า 2 ทิ้ง */
-                page-break-after: avoid !important;
-                page-break-inside: avoid !important;
-            }
-            /* บีบช่องว่างระหว่างบรรทัดลงนิดหน่อยเฉพาะตอนปริ้นท์ */
-            .mb-5 { margin-bottom: 0.8rem !important; }
-            .mb-6 { margin-bottom: 1rem !important; }
+            .mb-5 { margin-bottom: 0.6rem !important; }
+            .mb-6 { margin-bottom: 0.8rem !important; }
+            .py-2 { padding-top: 0.3rem !important; padding-bottom: 0.3rem !important; }
         }
     </style>
 </head>
@@ -77,20 +58,27 @@
         </button>
     </div>
 
-    <!-- 🚨 ป้ายแจ้งเตือนฉุกเฉิน (ซ่อนไว้) -->
+    <!-- 🚨 ป้ายแจ้งเตือนเมื่อเปิดในแอป LINE -->
     <div id="line-warning" class="max-w-xl mx-auto mb-4 bg-rose-100 border-l-4 border-rose-500 text-rose-700 p-4 rounded-lg shadow-sm hidden">
         <div class="mt-2 bg-white p-2 rounded text-sm font-bold text-slate-800">
             💡 กรุณาแตะไอคอน <b>[ ⋮ ]</b> หรือ <b>[ ⋯ ]</b> ที่มุมขวาบนของแอป LINE <br>แล้วเลือก <b>"เปิดด้วยเบราว์เซอร์เริ่มต้น" (Open in Browser)</b> เพื่อดาวน์โหลด
         </div>
     </div>
 
+    <!-- สถานะ: กำลังโหลด / แก้ไขแล้ว / ยกเลิกแล้ว / ไม่พบ -->
+    <div id="v-status" class="max-w-xl mx-auto mb-4 p-4 rounded-xl text-center font-bold hidden"></div>
+
     <!-- กระดาษใบจอง -->
     <div id="voucher-content" class="relative shadow-2xl rounded-b-lg">
-        
-        <div class="text-center mb-6 border-b-2 border-slate-100 pb-4 flex flex-col items-center">
-            <img src="https://i.postimg.cc/zDw9HWXS/IMG-5036.jpg" alt="SN Kohlarn Logo" class="h-24 w-auto mb-3 rounded-lg shadow-sm" crossorigin="anonymous">
+
+        <div class="text-center mb-5 border-b-2 border-slate-100 pb-4 flex flex-col items-center">
+            <img src="https://i.postimg.cc/zDw9HWXS/IMG-5036.jpg" alt="SN Kohlarn Logo" class="h-20 w-auto mb-2 rounded-lg shadow-sm" crossorigin="anonymous">
             <h1 class="text-3xl font-bold text-[#a68b6d] tracking-widest mb-1">SN KOH LARN</h1>
             <h2 class="text-lg text-slate-500 font-medium">ใบยืนยันการจองห้องพัก / Booking Confirmation</h2>
+            <div id="v-bill-wrap" class="mt-3 inline-block bg-slate-800 text-white rounded-lg px-4 py-1 hidden">
+                <span class="text-xs opacity-80">เลขที่การจอง / Booking No.</span>
+                <span id="v-bill" class="font-bold tracking-wider ml-1">-</span>
+            </div>
         </div>
 
         <div class="mb-5">
@@ -107,11 +95,11 @@
                 <tbody>
                     <tr class="border-b border-slate-100">
                         <td class="py-2 text-slate-500 w-2/5 pl-2">เช็คอิน / Check-in:</td>
-                        <td class="py-2 font-bold" id="v-cin">-</td>
+                        <td class="py-2"><strong id="v-cin">-</strong><br><span id="v-cin-time" class="text-sm text-slate-500">-</span></td>
                     </tr>
                     <tr class="border-b border-slate-100">
                         <td class="py-2 text-slate-500 pl-2">เช็คเอาท์ / Check-out:</td>
-                        <td class="py-2 font-bold" id="v-cout">-</td>
+                        <td class="py-2"><strong id="v-cout">-</strong><br><span id="v-cout-time" class="text-sm text-slate-500">-</span></td>
                     </tr>
                     <tr class="border-b border-slate-100">
                         <td class="py-2 text-slate-500 pl-2">จำนวนคืน / Nights:</td>
@@ -125,97 +113,177 @@
                         <td class="py-2 text-slate-500 pl-2">บริการเสริม / Extras:</td>
                         <td class="py-2 font-bold" id="v-extra">-</td>
                     </tr>
+                    <tr id="v-benefit-row" class="border-b border-slate-100 hidden">
+                        <td class="py-2 text-slate-500 pl-2">สิทธิ์ฟรี / Free:</td>
+                        <td class="py-2 font-bold text-emerald-700" id="v-benefit">-</td>
+                    </tr>
                 </tbody>
             </table>
         </div>
 
-        <div class="mb-6">
+        <div class="mb-5">
             <h3 class="bg-slate-50 text-slate-700 font-bold p-2 rounded-lg mb-3 text-sm uppercase">💳 รายละเอียดค่าใช้จ่าย (Payment)</h3>
             <div class="flex justify-between items-center mb-2 pl-2 pr-2">
-                <span class="text-slate-500">มัดจำแล้ว / Deposit Paid:</span>
-                <span class="font-bold text-lg text-emerald-600" id="v-deposit">- บาท</span>
+                <span class="text-slate-600">🛡️ ค่าประกันความเสียหาย / Damage deposit<br><span class="text-xs text-slate-400">ชำระแล้ว · คืนวันเช็คเอาท์ หลังตรวจห้อง</span></span>
+                <span class="font-bold text-lg text-emerald-600 whitespace-nowrap" id="v-deposit">- บาท</span>
             </div>
             <div class="flex justify-between items-center bg-[#fff8e1] p-3 rounded-xl border border-[#ffe082] mt-3">
-                <span class="font-bold text-slate-700">ยอดชำระหน้างาน (Amount Due):</span>
-                <span class="font-bold text-2xl text-rose-600" id="v-net">- บาท</span>
+                <span class="font-bold text-slate-700">💵 ค่าห้องพัก ชำระหน้างาน<br><span class="text-xs font-normal text-slate-500">Room charge, pay at check-in</span></span>
+                <span class="font-bold text-2xl text-rose-600 whitespace-nowrap" id="v-net">- บาท</span>
             </div>
         </div>
 
-        <div class="text-center text-sm text-slate-400 mt-8 pt-4 border-t border-slate-100">
+        <div class="mb-4 text-[13px] leading-snug text-slate-600 policy">
+            <h3 class="bg-slate-50 text-slate-700 font-bold p-2 rounded-lg mb-2 text-sm uppercase">📋 เงื่อนไขการเข้าพัก (Policies)</h3>
+            <div class="grid md:grid-cols-2 gap-x-6 pl-2">
+                <div>
+                    <p class="font-bold text-slate-700">🛡️ ค่าประกันความเสียหาย (1,000 บาท/ห้อง)</p>
+                    <ul class="list-disc pl-5 mb-2">
+                        <li>คืนเต็มจำนวนในวันเช็คเอาท์ หลังพนักงานตรวจห้อง</li>
+                        <li>หักตามจริงกรณี: ทรัพย์สินเสียหายหรือสูญหาย, กุญแจหาย, สูบบุหรี่ในห้อง, ห้องสกปรกเกินปกติ</li>
+                    </ul>
+                    <p class="font-bold text-slate-700">📅 การเลื่อนวันเข้าพัก</p>
+                    <ul class="list-disc pl-5 mb-2">
+                        <li>เลื่อนได้ 1 ครั้ง แจ้งล่วงหน้าอย่างน้อย 7 วัน ตามห้องว่าง ราคาเป็นไปตามวันใหม่</li>
+                        <li>เรืองดวิ่งหรือมีประกาศสภาพอากาศจากทางการ เลื่อนวันได้โดยไม่เสียค่าใช้จ่าย</li>
+                    </ul>
+                </div>
+                <div>
+                    <p class="font-bold text-slate-700">🏡 กฎที่พัก</p>
+                    <ul class="list-disc pl-5">
+                        <li>ห้ามสูบบุหรี่ในห้องพัก ให้สูบในบริเวณที่จัดไว้</li>
+                        <li>ห้ามรับประทานอาหารและขนมในห้องพัก และห้ามนำอาหารที่มีกลิ่นแรงเข้ามาในห้องพัก</li>
+                        <li>ห้ามทำหมอน ผ้าห่ม ผ้าเช็ดตัว และผ้าปูที่นอนเปื้อน</li>
+                        <li>งดใช้เสียงดังหลัง 22:00 น. ประตูหน้าปิดเวลา 22:00 น. หากเข้า-ออกหลังเวลานี้ กรุณาเปิดและปิดประตูทุกครั้ง</li>
+                        <li>ห้ามผู้เข้าพักเกินจำนวนที่จอง ยกเว้นห้อง Family เพิ่มได้ท่านละ 1,000 บาท (ไม่มีเตียงเสริม)</li>
+                        <li>ไม่อนุญาตสัตว์เลี้ยงขนาดใหญ่ · สัตว์เล็กต้องอยู่ในกรงตลอดเวลา แจ้งล่วงหน้าและมีค่าบริการ เจ้าของรับผิดชอบความเสียหายและความสะอาด</li>
+                        <li>กรุณาดูแลทรัพย์สินมีค่าด้วยตนเอง</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="text-center text-sm text-slate-400 pt-3 border-t border-slate-100">
             <p class="font-bold text-slate-500 mb-1">ขอขอบพระคุณที่ไว้วางใจเลือกพักกับ SN Kohlarn</p>
             <p>กรุณาแสดงใบยืนยันการจองนี้แก่พนักงานในวันเข้าพัก</p>
-            <p class="mt-2">ติดต่อสอบถามโทร: 082-168-8808</p>
+            <p class="mt-1">ติดต่อสอบถามโทร: 082-168-8808</p>
+            <a class="no-print inline-block mt-3 bg-emerald-600 text-white font-bold py-2 px-5 rounded-full" data-html2canvas-ignore="true"
+               href="https://www.google.com/maps/search/?api=1&query=SN+Kohlarn+%E0%B9%80%E0%B8%81%E0%B8%B2%E0%B8%B0%E0%B8%A5%E0%B9%89%E0%B8%B2%E0%B8%99" target="_blank" rel="noopener">📍 แผนที่รีสอร์ต / Map</a>
         </div>
     </div>
 
     <script>
-        // 1. ดึงข้อมูลจาก URL
+        const BACKEND_URL = 'https://script.google.com/macros/s/AKfycbzKj6d7mAV-9SVvIKHA1SyWMJcUFMQ5241Mz5xWTLMtOaPRQgfQFfdaGOqOHRkrShd5/exec';
         const params = new URLSearchParams(window.location.search);
-        document.getElementById('v-name').innerText = params.get('name') || '-';
-        document.getElementById('v-contact').innerText = params.get('contact') || '-';
-        document.getElementById('v-cin').innerText = params.get('cin') || '-';
-        document.getElementById('v-cout').innerText = params.get('cout') || '-';
-        document.getElementById('v-nights').innerText = params.get('nights') || '-';
-        document.getElementById('v-rooms').innerText = params.get('rooms') || '-';
-        document.getElementById('v-extra').innerText = params.get('extra') || '-';
-        
-        const dep = parseInt(params.get('deposit')) || 0;
-        const net = parseInt(params.get('net')) || 0;
-        document.getElementById('v-deposit').innerText = dep.toLocaleString() + ' บาท';
-        document.getElementById('v-net').innerText = net.toLocaleString() + ' บาท';
+        let billCode = '';
 
-        // 2. เช็คว่าเปิดผ่านแอป LINE อยู่หรือไม่
+        const $ = (id) => document.getElementById(id);
+        const setText = (id, v) => { $(id).textContent = (v === undefined || v === null || v === '') ? '-' : String(v); };
+        const TH_DAYS = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+        const TH_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+        // "2026-12-20" → "ส. 20 ธ.ค. 2569" (ไม่ใช่รูปแบบนี้ → แสดงตามเดิม)
+        function thaiDate(s) {
+            const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || ''));
+            if (!m) return String(s || '-');
+            const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+            return TH_DAYS[d.getUTCDay()] + ' ' + (+m[3]) + ' ' + TH_MONTHS[+m[2] - 1] + ' ' + (+m[1] + 543);
+        }
+        const ROOM_NAMES = { 'Deluxe Twin': 'Deluxe Twin Bed', 'Std': 'Standard', 'Fam': 'Family', 'Jac': 'Jacuzzi', 'Sea': 'Deluxe Twin Bed' };
+        // "Std (1, 2)" → "Standard ห้อง 1, 2" ; "คืน1:Std(1)" → "คืน1: Standard ห้อง 1"
+        function fullRooms(s) {
+            return String(s || '-').replace(/(Deluxe Twin|Std|Fam|Jac|Sea)\s*\(([^)]*)\)/g, (all, k, n) => (ROOM_NAMES[k] || k) + ' ห้อง ' + n.trim()).replace(/คืน(\d+):\s*/g, 'คืน$1: ');
+        }
+        const money = (n) => (Number(n) || 0).toLocaleString('th-TH') + ' บาท';
+        const timeOr = (t, d) => (/^\d{1,2}[:.]\d{2}$/.test(String(t || '').trim()) ? String(t).trim().replace('.', ':') : d);
+
+        function render(v) {
+            billCode = v.billCode || '';
+            if (billCode) { setText('v-bill', billCode); $('v-bill-wrap').classList.remove('hidden'); }
+            setText('v-name', v.name); setText('v-contact', v.contact);
+            setText('v-cin', thaiDate(v.checkIn)); setText('v-cout', thaiDate(v.checkOut));
+            setText('v-cin-time', 'ตั้งแต่ ' + timeOr(v.checkInTime, '14:00') + ' น. (เข้าก่อนได้หากห้องพร้อม)');
+            setText('v-cout-time', 'ก่อน ' + timeOr(v.checkOutTime, '11:00') + ' น.');
+            setText('v-nights', v.nights); setText('v-rooms', fullRooms(v.roomDisplay)); setText('v-extra', v.extras || '-');
+            const free = [];
+            if (v.benefitMotor === 'free') free.push('มอเตอร์ไซค์ (ห้องละ 1 คัน)');
+            if (v.benefitBreakfast === 'free') free.push('อาหารเช้า');
+            if (free.length) { setText('v-benefit', free.join(' · ')); $('v-benefit-row').classList.remove('hidden'); }
+            setText('v-deposit', money(v.insurance)); setText('v-net', money(v.roomCharge));
+        }
+        function showStatus(text, cls, hideVoucher) {
+            const el = $('v-status'); el.textContent = text; el.className = 'max-w-xl mx-auto mb-4 p-4 rounded-xl text-center font-bold ' + cls;
+            if (hideVoucher) { $('voucher-content').style.display = 'none'; $('btn-container').style.display = 'none'; }
+        }
+
+        async function loadByCode(code) {
+            showStatus('⏳ กำลังโหลดใบยืนยันการจอง...', 'bg-white text-slate-600');
+            $('voucher-content').style.visibility = 'hidden';
+            let v = null;
+            try {
+                const r = await fetch(BACKEND_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'getVoucher', data: { code } }) });
+                v = await r.json();
+            } catch (e) {
+                showStatus('⚠️ โหลดข้อมูลไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่ หรือติดต่อ 082-168-8808', 'bg-rose-50 text-rose-700', true); return;
+            }
+            $('voucher-content').style.visibility = '';
+            if (!v || v.status !== 'success') { showStatus('⚠️ ลิงก์ใบยืนยันไม่ถูกต้อง กรุณาติดต่อ 082-168-8808', 'bg-rose-50 text-rose-700', true); return; }
+            if (v.state === 'cancelled') { showStatus('❌ การจองนี้ถูกยกเลิกแล้ว (เลขที่ ' + v.billCode + ') · สอบถาม 082-168-8808', 'bg-rose-50 text-rose-700', true); return; }
+            if (v.state !== 'active') { showStatus('⚠️ ไม่พบข้อมูลการจองนี้ กรุณาติดต่อ 082-168-8808', 'bg-amber-50 text-amber-800', true); return; }
+            render(v);
+            if (v.edited) showStatus('ℹ️ การจองนี้มีการแก้ไข ใบนี้แสดงข้อมูลฉบับล่าสุดแล้ว', 'bg-sky-50 text-sky-800');
+            else $('v-status').classList.add('hidden');
+        }
+
+        // ลิงก์แบบเก่า (ข้อมูลอยู่ในลิงก์) — การ์ดที่ส่งไปก่อนหน้ายังเปิดได้
+        function loadFromParams() {
+            render({
+                name: params.get('name'), contact: params.get('contact'),
+                checkIn: params.get('cin'), checkOut: params.get('cout'), nights: params.get('nights'),
+                roomDisplay: params.get('rooms'), extras: params.get('extra'),
+                insurance: parseInt(params.get('deposit')) || 0, roomCharge: parseInt(params.get('net')) || 0
+            });
+        }
+        // ตัวอย่างสำหรับดูหน้าตา (ข้อมูลสมมติ): voucher.html?demo=1
+        function loadDemo() {
+            render({ billCode: '1797000000000', name: 'ตัวอย่าง ลูกค้า', contact: '08X-XXX-1234', checkIn: '2026-12-20', checkOut: '2026-12-22', nights: 2,
+                roomDisplay: 'Std (1, 2)', extras: 'ผู้ใหญ่(1)', insurance: 2000, roomCharge: 8300, benefitMotor: 'free', benefitBreakfast: 'none' });
+            showStatus('ตัวอย่างใบยืนยัน (ข้อมูลสมมติ)', 'bg-amber-50 text-amber-800');
+        }
+
+        if (params.get('c')) loadByCode(params.get('c'));
+        else if (params.get('demo')) loadDemo();
+        else loadFromParams();
+
+        // เปิดในแอป LINE → ดาวน์โหลด/ปริ้นไม่ได้ ต้องเปิดในเบราว์เซอร์
         function isLineApp() {
             var ua = navigator.userAgent || navigator.vendor || window.opera;
             return (ua.indexOf("Line") > -1);
         }
-
-        // 3. ควบคุมการทำงานของปุ่ม
         function handleAction(action) {
             if (isLineApp()) {
-                // ถ้าอยู่ในแอป LINE -> เด้งออก Safari/Chrome ทันที
                 alert("ระบบจะพาท่านไปยังเบราว์เซอร์ เพื่อดาวน์โหลดและปริ้นเอกสารได้อย่างสมบูรณ์ครับ 🚀");
                 var currentUrl = window.location.href;
                 var separator = currentUrl.indexOf("?") > -1 ? "&" : "?";
-                
-                // สั่งเด้งไปเปิดแอปเบราว์เซอร์นอก
                 window.location.replace(currentUrl + separator + "openExternalBrowser=1");
-                
-                // โชว์ป้ายเผื่อมือถือบางรุ่นไม่ยอมเด้ง
-                setTimeout(function() {
-                    document.getElementById('line-warning').style.display = 'block';
-                }, 2000);
-                
-                return; // หยุดการทำงาน ไม่ต้องโหลด PDF เพราะจะโหลดไม่ได้ใน LINE
+                setTimeout(function() { document.getElementById('line-warning').style.display = 'block'; }, 2000);
+                return;
             }
-
-            // ถ้าไม่ได้อยู่ใน LINE แล้ว -> ให้ทำงานตามปกติ
-            if (action === 'print') {
-                window.print();
-            } else if (action === 'download') {
-                executePDFDownload();
-            }
+            if (action === 'print') window.print();
+            else if (action === 'download') executePDFDownload();
         }
-
-        // 4. ฟังก์ชันโหลด PDF จริงๆ
         function executePDFDownload() {
             const element = document.getElementById('voucher-content');
             const btnContainer = document.getElementById('btn-container');
             const originalBtns = btnContainer.innerHTML;
-            
             btnContainer.innerHTML = '<span class="bg-slate-400 text-white font-bold py-3 px-8 rounded-full">⏳ กำลังสร้างไฟล์ PDF...</span>';
-
             const opt = {
-                margin:       0,
-                filename:     'SN_Kohlarn_Voucher_' + (params.get('name') || 'Guest') + '.pdf',
-                image:        { type: 'jpeg', quality: 0.98 },
-                html2canvas:  { scale: 2, useCORS: true }, 
-                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+                margin: 0,
+                filename: 'SN_Kohlarn_Voucher_' + (billCode || 'Booking') + '.pdf',
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2, useCORS: true },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
             };
-
-            html2pdf().set(opt).from(element).save().then(() => {
-                btnContainer.innerHTML = originalBtns; 
-            });
+            html2pdf().set(opt).from(element).save().then(() => { btnContainer.innerHTML = originalBtns; });
         }
     </script>
 </body>
