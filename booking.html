@@ -259,6 +259,20 @@ async function callAPI(action, payload = {}) {
         throw new Error(readableApiError(response.status, rawText));
     }
 }
+// เรียกคำสั่งที่ต้องใช้ PIN แอดมิน: ถ้า PIN ผิด ให้กรอกใหม่ 1 ครั้งแล้วส่งซ้ำ (บันทึกบิลกันซ้ำด้วย requestId อยู่แล้ว)
+async function callWithAdminPin(action, payload) {
+    let pin = getAdminPin(false);
+    if (!pin) return { status: 'error', code: 'UNAUTHORIZED', saved: false, message: 'ยังไม่ได้ใส่ PIN แอดมิน' };
+    let res = await callAPI(action, Object.assign({}, payload, { adminPin: pin }));
+    if (res && res.code === 'UNAUTHORIZED') {
+        sessionStorage.removeItem('slipAdminPin');
+        pin = getAdminPin(true);
+        if (!pin) return res;
+        res = await callAPI(action, Object.assign({}, payload, { adminPin: pin }));
+        if (res && res.code === 'UNAUTHORIZED') sessionStorage.removeItem('slipAdminPin');
+    }
+    return res;
+}
 function isBackendError(res) {
     return !res || res.status === 'error' || res.result === 'error' || res.success === false || !!res.error;
 }
@@ -387,9 +401,11 @@ function submitToBackend(){
     if(currentPayload.channel==='online'&&!currentPayload.lineName){ alert('⚠️ กรอกชื่อ LINE ด้วยครับ'); return; }
     if(currentPayload.channel==='online'&&lineUserNames&&!lineUserNames.includes(currentPayload.lineName)&&!confirm('⚠️ ชื่อ LINE "'+currentPayload.lineName+'" ไม่อยู่ในรายชื่อ LINE ของร้าน\nระบบจะบันทึกการจอง แต่ส่งการ์ดไปหาลูกค้าไม่ได้\n\nต้องการบันทึกต่อไหม?')) return;
     currentPayload.requestId = requestIdFor(currentPayload);
+    // บันทึกบิลต้องใช้ PIN แอดมิน (ส่งแยก ไม่ปนในข้อมูลบิล/รหัสคำขอ)
+    if(!getAdminPin(false)){ alert('⚠️ ต้องใส่ PIN แอดมินก่อนบันทึกบิล'); return; }
     isSubmittingBooking = true;
     setSendButton('⏳ กำลังบันทึก...', false);
-    callAPI('processBooking', currentPayload)
+    callWithAdminPin('processBooking', currentPayload)
         .then(handleBookingResponse)
         .catch(err => showUncertain(err.message))
         .finally(() => { isSubmittingBooking = false; });
@@ -569,7 +585,8 @@ function editBooking(groupKey, custName, contact, lineName) {
 }
 function cancelBooking(groupKey, custName) {
     if(!confirm(`⚠️ ยืนยันยกเลิกบิล ${custName}?`)) return;
-    callAPI('cancelBookingRecords', { groupKey }).then(res => {
+    if(!getAdminPin(false)){ alert('⚠️ ต้องใส่ PIN แอดมินก่อนยกเลิกบิล'); return; }
+    callWithAdminPin('cancelBookingRecords', { groupKey }).then(res => {
         if (isBackendError(res)) throw new Error(res && (res.message || res.error) || 'หลังบ้านไม่ยืนยันการยกเลิก');
         alert('✅ ยกเลิกบิลสำเร็จ');
         loadBookings();
