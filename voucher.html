@@ -29,6 +29,21 @@
             #voucher-content { width: 100%; min-height: auto; padding: 20px; }
             .btn-text { font-size: 0.85rem; }
         }
+        /* 📄 โหมดกระดาษ A4 (ใช้ทั้งตอนปริ้นและสร้าง PDF) — บีบให้พอดี 1 หน้า */
+        #voucher-content.compact { width: 210mm !important; min-height: 0 !important; padding: 9mm 14mm !important; font-size: 13px; border-radius: 0; box-shadow: none; }
+        #voucher-content.compact img { height: 3.2rem !important; margin-bottom: 0.2rem !important; }
+        #voucher-content.compact h1 { font-size: 1.4rem !important; margin-bottom: 0 !important; }
+        #voucher-content.compact h2 { font-size: 0.95rem !important; }
+        #voucher-content.compact h3 { font-size: 11px !important; padding: 4px 8px !important; margin-bottom: 4px !important; }
+        #voucher-content.compact .text-base, #voucher-content.compact .text-lg { font-size: 13px !important; }
+        #voucher-content.compact .text-2xl { font-size: 1.2rem !important; }
+        #voucher-content.compact .py-2 { padding-top: 2px !important; padding-bottom: 2px !important; }
+        #voucher-content.compact .mb-5, #voucher-content.compact .mb-4 { margin-bottom: 0.45rem !important; }
+        #voucher-content.compact .pb-4 { padding-bottom: 0.4rem !important; }
+        #voucher-content.compact .p-3 { padding: 0.4rem 0.6rem !important; }
+        #voucher-content.compact .policy { font-size: 10.5px !important; line-height: 1.3 !important; }
+        #voucher-content.compact .policy .grid { grid-template-columns: 1fr 1fr !important; }
+        #voucher-content.compact .no-print { display: none !important; }
         /* 🖨️ A4 1 หน้า */
         @media print {
             @page { size: A4 portrait; margin: 0; }
@@ -36,13 +51,10 @@
             #btn-container, #line-warning, #v-status, .no-print { display: none !important; }
             #voucher-content {
                 width: 210mm !important; height: 297mm !important; max-height: 297mm !important;
-                margin: 0 auto !important; padding: 12mm 18mm !important;
+                margin: 0 auto !important;
                 border: none !important; box-shadow: none !important; border-top: 10px solid #a68b6d !important;
                 overflow: hidden !important; page-break-after: avoid !important; page-break-inside: avoid !important;
             }
-            .mb-5 { margin-bottom: 0.6rem !important; }
-            .mb-6 { margin-bottom: 0.8rem !important; }
-            .py-2 { padding-top: 0.3rem !important; padding-bottom: 0.3rem !important; }
         }
     </style>
 </head>
@@ -268,11 +280,17 @@
                 setTimeout(function() { document.getElementById('line-warning').style.display = 'block'; }, 2000);
                 return;
             }
-            if (action === 'print') window.print();
+            if (action === 'print') {
+                const el = document.getElementById('voucher-content');
+                el.classList.add('compact');
+                window.addEventListener('afterprint', () => el.classList.remove('compact'), { once: true });
+                window.print();
+            }
             else if (action === 'download') executePDFDownload();
         }
         function executePDFDownload() {
             const element = document.getElementById('voucher-content');
+            element.classList.add('compact');
             const btnContainer = document.getElementById('btn-container');
             const originalBtns = btnContainer.innerHTML;
             btnContainer.innerHTML = '<span class="bg-slate-400 text-white font-bold py-3 px-8 rounded-full">⏳ กำลังสร้างไฟล์ PDF...</span>';
@@ -283,7 +301,7 @@
                 html2canvas: { scale: 2, useCORS: true },
                 jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
             };
-            html2pdf().set(opt).from(element).save().then(() => { btnContainer.innerHTML = originalBtns; });
+            html2pdf().set(opt).from(element).save().then(() => { element.classList.remove('compact'); btnContainer.innerHTML = originalBtns; });
         }
     </script>
 </body>
