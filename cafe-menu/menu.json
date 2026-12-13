@@ -1,8 +1,8 @@
 {
  "shop": "Cafe Khunnay (SN Koh Larn)",
  "currency": "THB",
- "updated": "2026-12-11",
- "note": "Snapshot of the CafeMenu sheet; prices include no options. Hot/iced applies to coffee and tea only; sweetness 0/25/50/75/100%.",
+ "updated": "2026-12-13 18:33",
+ "note": "Synced from the CafeMenu sheet (on-sale items only). Hot/iced applies where hot_or_iced is true; sweetness 0/25/50/75/100%.",
  "poster": "https://ruchayanee.github.io/snkohlarn-dashboard/cafe-menu/poster.jpg",
  "items": [
   {
