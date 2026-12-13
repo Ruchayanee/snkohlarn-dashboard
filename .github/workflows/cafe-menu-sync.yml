@@ -1,0 +1,31 @@
+# อัปเดตหน้าเมนู Cafe Khunnay (cafe-menu/) ให้ตรงกับแท็บ CafeMenu ในชีต ทุก 30 นาที
+# ข้อมูลที่ดึงมีแค่เมนูที่เปิดขาย ไม่มีข้อมูลลูกค้า · กดรันเองได้ที่แท็บ Actions → Sync cafe menu → Run workflow
+name: Sync cafe menu
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: cafe-menu-sync
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build menu from sheet
+        run: python3 cafe-menu/build_menu.py
+      - name: Commit if changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- cafe-menu; then echo "เมนูไม่เปลี่ยน"; exit 0; fi
+          git config user.name "cafe-menu-sync"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add cafe-menu
+          git commit -m "Sync cafe menu from CafeMenu sheet"
+          git push
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" >/dev/null || echo "Pages จะ build เองตามปกติ"
