@@ -109,6 +109,8 @@
         .muted { color: var(--muted); font-size: 13px; line-height: 1.6; }
         .orders .o { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #f0ebe3; font-size: 14px; }
         .orders .o:last-child { border-bottom: 0; }
+        .track { margin-top: 14px; padding: 12px; border-radius: 12px; background: #faf7f2; font-weight: 600; font-size: 15px; line-height: 1.6; }
+        .track small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; }
         .badge { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 600; white-space: nowrap; }
         .b-unpaid { background: #fff4e5; color: #8a4b0f; } .b-review { background: #eef2f6; color: #30465f; } .b-making { background: #edf5f1; color: #1f5a49; } .b-done { background: #e8f5e9; color: #2e7d32; } .b-cancel { background: #fdecec; color: #8f2d2d; }
         @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
@@ -177,6 +179,7 @@
             <div style="font-size:46px">☕</div>
             <h2 style="margin-top:6px">ได้รับสลิปแล้วค่ะ</h2>
             <p class="muted" id="doneText"></p>
+            <div id="doneTrack" class="track hidden" aria-live="polite"></div>
             <button class="btn full" style="margin-top:16px" onclick="restart()">สั่งเพิ่ม</button>
             <button class="btn ghost full" style="margin-top:10px" onclick="closeLiff()">ปิดหน้านี้</button>
         </div>
@@ -319,7 +322,7 @@ async function loadInit() {
     setStatus('');
     renderNotice(res);
     renderMenu();
-    renderOrders(res.orders || []);
+    trackOrders(res.orders || [], false);
     if (!$('doneStep').classList.contains('hidden')) showStep('menu'); // กด "สั่งเพิ่ม" หลังส่งสลิป
     $('cartbar').classList.toggle('hidden', $('menuStep').classList.contains('hidden') || !cafeOpen);
     // การ์ดที่เปิดค้างระหว่างโหลด: ผูกกับจุดใหม่บนโปสเตอร์
@@ -505,13 +508,57 @@ function renderOrders(orders) {
         const left = document.createElement('div');
         const t = document.createElement('div'); t.textContent = o.itemsText; left.appendChild(t);
         const s = document.createElement('div'); s.className = 'muted'; s.textContent = o.orderId + ' · ' + baht(o.total) + ' · ' + (o.mode === 'room' ? 'ส่งห้อง ' + o.room : 'รับที่คาเฟ่'); left.appendChild(s);
-        const b = document.createElement('span'); b.className = 'badge ' + (cls[o.status] || ''); b.textContent = o.status;
+        const b = document.createElement('span'); b.className = 'badge ' + (cls[o.status] || ''); b.textContent = statusLabel(o);
         row.append(left, b);
         if (o.status === 'รอชำระเงิน') { const pay = document.createElement('button'); pay.className = 'btn ghost'; pay.style.cssText = 'padding:6px 10px;font-size:12px'; pay.textContent = 'จ่าย/แนบสลิป'; pay.onclick = () => resumePay(o); row.appendChild(pay); }
         p.appendChild(row);
     });
     box.appendChild(p);
 }
+
+// สถานะออเดอร์: ถามระบบซ้ำทุก 15 วินาทีขณะยังไม่เสร็จ (แทนข้อความ LINE ทุกขั้น — ประหยัดโควตา)
+const ACTIVE = ['รอตรวจสลิป', 'กำลังทำ'];
+let myOrders = [], pollTimer = null, pollUntil = 0;
+function statusLabel(o) {
+    if (o.status === 'เสร็จแล้ว') return o.mode === 'room' ? 'ส่งที่ห้องแล้ว' : 'พร้อมรับแล้ว';
+    return o.status;
+}
+function trackText(o) {
+    if (o.status === 'รอตรวจสลิป') return ['⏳ พนักงานกำลังตรวจสลิป', 'ตรวจเสร็จจะเริ่มทำทันทีค่ะ'];
+    if (o.status === 'กำลังทำ') return ['👩‍🍳 กำลังทำเครื่องดื่ม', o.mode === 'room' ? 'เสร็จแล้วจะนำไปส่งที่ห้อง ' + o.room : 'พร้อมแล้วจะแจ้งทาง LINE ให้มารับค่ะ'];
+    if (o.status === 'เสร็จแล้ว') return o.mode === 'room' ? ['🛎️ นำไปส่งที่ห้อง ' + o.room + ' แล้วค่ะ', 'ขอให้อร่อยนะคะ'] : ['☕ เครื่องดื่มพร้อมแล้ว', 'รับได้ที่ Cafe Khunnay เลยค่ะ'];
+    if (o.status === 'ยกเลิก') return ['ออเดอร์นี้ถูกยกเลิก', 'หากชำระเงินแล้ว พนักงานจะติดต่อเรื่องคืนเงินค่ะ'];
+    return [o.status, ''];
+}
+function renderTrack() {
+    const box = $('doneTrack'); if (!box) return;
+    const o = currentOrder && myOrders.find(x => x.orderId === currentOrder.orderId);
+    box.classList.toggle('hidden', !o);
+    if (!o) return;
+    const [main, sub] = trackText(o);
+    box.textContent = main;
+    if (sub) { const sm = document.createElement('small'); sm.textContent = sub; box.appendChild(sm); }
+}
+function trackOrders(orders, fresh) {
+    myOrders = orders || [];
+    if (fresh) pollUntil = 0;
+    renderOrders(myOrders); renderTrack();
+    clearTimeout(pollTimer); pollTimer = null;
+    if (!myOrders.some(o => ACTIVE.includes(o.status))) { pollUntil = 0; return; }
+    if (!pollUntil) pollUntil = Date.now() + 45 * 60e3; // ถามสูงสุด 45 นาที แล้วหยุด (เปิดหน้าใหม่ก็เริ่มนับใหม่)
+    if (Date.now() < pollUntil) pollTimer = setTimeout(pollOrders, 15000);
+}
+async function pollOrders() {
+    pollTimer = null;
+    if (document.hidden) return; // กลับมาดูหน้าเมื่อไหร่ค่อยถามต่อ
+    let res = null;
+    try { res = await api('cafeMyOrders'); } catch (e) {}
+    if (res && res.status === 'error' && res.code === 'AUTH') return; // token หมดอายุ: เปิดหน้าใหม่จาก LINE
+    trackOrders(res && res.status === 'success' ? res.orders || [] : myOrders, false);
+}
+document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && !pollTimer && pollUntil && Date.now() < pollUntil && myOrders.some(o => ACTIVE.includes(o.status))) pollOrders();
+});
 
 function renderCheckoutLines() {
     const lines = cartLines(), box = $('checkoutLines'); box.textContent = '';
@@ -562,7 +609,7 @@ async function placeOrder() {
     try {
         const res = await api('cafeCreateOrder', data);
         if (res.status !== 'success') { alert('❌ ' + (res.message || 'สร้างออเดอร์ไม่สำเร็จ')); if (res.code === 'ITEM_UNAVAILABLE') loadInit(); return; }
-        showPay({ orderId: res.orderId, total: res.total, payload: res.payload });
+        showPay({ orderId: res.orderId, total: res.total, payload: res.payload, mode, room: data.room || '' });
     } catch (e) { alert('❌ ' + e.message); }
     finally { busy = false; btn.disabled = false; btn.textContent = 'ยืนยันและไปชำระเงิน'; }
 }
@@ -613,12 +660,15 @@ async function uploadSlip() {
         const img = await compressImage(f);
         const res = await api('cafeUploadSlip', { orderId: currentOrder.orderId, fileData: img.data, mimeType: img.mime });
         if (res.status !== 'success') { alert('❌ ' + (res.message || 'ส่งสลิปไม่สำเร็จ')); return; }
-        $('doneText').textContent = 'ออเดอร์ ' + res.orderId + ' — พนักงานกำลังตรวจสอบ เมื่อเริ่มทำและเมื่อพร้อมแล้ว จะแจ้งทาง LINE นี้นะคะ';
+        const pickup = currentOrder.mode !== 'room';
+        $('doneText').textContent = 'ออเดอร์ ' + res.orderId + ' — ดูสถานะได้ที่หน้านี้ (อัปเดตเอง)' +
+            (pickup ? ' เมื่อเครื่องดื่มพร้อม จะแจ้งทาง LINE ให้มารับนะคะ' : ' พนักงานจะนำไปส่งที่ห้องนะคะ');
+        trackOrders([{ orderId: res.orderId, status: res.orderStatus || 'รอตรวจสลิป', mode: currentOrder.mode, room: currentOrder.room || '' }], true);
         cart = {}; showStep('done');
     } catch (e) { alert('❌ ' + e.message + '\nสลิปอาจยังไม่ถึงร้าน กรุณากดส่งอีกครั้ง'); }
     finally { busy = false; btn.disabled = false; btn.textContent = 'ส่งสลิป'; }
 }
-function restart() { cart = {}; currentOrder = null; loadInit(); }
+function restart() { cart = {}; currentOrder = null; renderTrack(); loadInit(); }
 function closeLiff() { try { if (liff.isInClient()) { liff.closeWindow(); return; } } catch (e) {} restart(); }
 
 start();

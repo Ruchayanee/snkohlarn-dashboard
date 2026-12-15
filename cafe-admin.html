@@ -126,13 +126,13 @@ function card(o, cls) {
 
 async function setStatus(o, to, b) {
     if (updating[o.orderId]) return;
-    if (to === 'ยกเลิก' && !confirm('ยกเลิกออเดอร์ ' + o.orderId + '?\nระบบจะแจ้งลูกค้าทาง LINE ว่าออเดอร์ถูกยกเลิก (ถ้าจ่ายแล้วต้องคืนเงินเอง)')) return;
+    if (to === 'ยกเลิก' && !confirm('ยกเลิกออเดอร์ ' + o.orderId + '?\nถ้าลูกค้าจ่ายแล้ว ระบบจะแจ้งทาง LINE ว่าออเดอร์ถูกยกเลิก (ต้องคืนเงินเอง)')) return;
     const pin = getPin(false); if (!pin) return;
     updating[o.orderId] = true; b.disabled = true; const old = b.textContent; b.textContent = '⏳...';
     try {
         const res = await api('cafeUpdateOrder', { adminPin: pin, orderId: o.orderId, status: to });
         if (res.status !== 'success') { alert('❌ ' + (res.message || 'เปลี่ยนสถานะไม่สำเร็จ')); if (res.code === 'UNAUTHORIZED') sessionStorage.removeItem('slipAdminPin'); }
-        else if (!res.customerNotified && to !== 'ยกเลิก') alert('บันทึกแล้ว แต่ส่ง LINE แจ้งลูกค้าไม่สำเร็จ — แจ้งลูกค้าเองด้วยนะครับ');
+        else if (res.notifyBy === 'line' && !res.customerNotified && to !== 'ยกเลิก') alert('บันทึกแล้ว แต่ส่ง LINE แจ้งลูกค้าไม่สำเร็จ — แจ้งลูกค้าเองด้วยนะครับ');
     } catch (e) { alert('❌ ' + e.message); }
     finally { updating[o.orderId] = false; b.disabled = false; b.textContent = old; loadOrders(false); }
 }
