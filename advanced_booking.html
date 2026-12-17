@@ -769,6 +769,20 @@
         if (box.scrollIntoView) box.scrollIntoView({ block: 'center' });
     }
 
+    // เปิดจากการ์ดห้องว่างในแชท LINE (?from=line): หน้าเว็บไม่รู้ว่าเป็นบัญชี LINE ไหน จึงให้ลูกค้ากดส่งรหัสอ้างอิงกลับเข้าแชทเอง
+    // (ข้อความมีแค่รหัสอ้างอิง ไม่มีชื่อ/เบอร์) — แอดมินเห็นในแชท และบอทตอบรับให้
+    const LINE_OA_ID = '@649kxdpu';
+    function isFromLine() { return new URLSearchParams(window.location.search).get('from') === 'line'; }
+    function addLineNotifyButton(referenceId) {
+        const box = document.getElementById('submitResult');
+        const a = document.createElement('a');
+        a.id = 'lineNotifyBtn';
+        a.href = 'https://line.me/R/oaMessage/' + encodeURIComponent(LINE_OA_ID) + '/?' + encodeURIComponent('ส่งคำขอจองแล้วค่ะ รหัสอ้างอิง ' + referenceId);
+        a.textContent = '💬 แจ้งแอดมินใน LINE';
+        a.style.cssText = 'display:block; margin-top:12px; padding:13px; border-radius:12px; background:#06c755; color:#fff; text-align:center; font-weight:600; text-decoration:none; white-space:normal;';
+        box.appendChild(a);
+    }
+
     function renderBookingOutcome(outcome, hasPsid) {
         const btn = document.getElementById('btnSubmit');
         if (outcome.kind === 'received') {
@@ -776,8 +790,10 @@
                 '\nสถานะ: ' + (outcome.roomConfirmed ? 'ยืนยันห้องแล้ว' : 'รอแอดมินตรวจสอบและยืนยันห้อง (ยังไม่ใช่การยืนยันห้อง)');
             if (outcome.messenger === 'sent') msg += '\n💬 ส่งสรุปคำขอในแชท Messenger แล้ว';
             else if (hasPsid) msg += '\n⚠️ ยังส่งสรุปในแชทไม่ได้ กรุณาเก็บรหัสอ้างอิงนี้ไว้ แอดมินจะติดต่อกลับค่ะ';
+            else if (isFromLine()) msg += '\n💬 กดปุ่ม "แจ้งแอดมินใน LINE" ด้านล่าง เพื่อส่งรหัสอ้างอิงเข้าแชท แอดมินจะแจ้งราคาและยืนยันห้องในแชท LINE ค่ะ';
             else msg += '\n📞 เจ้าหน้าที่จะติดต่อกลับทางเบอร์โทรศัพท์ที่ระบุไว้ค่ะ';
             showSubmitResult(msg, 'ok');
+            if (!hasPsid && isFromLine()) addLineNotifyButton(outcome.referenceId);
             alert(msg);
             try { sessionStorage.removeItem(ADV_REQUEST_KEY); } catch (e) {}
             btn.innerText = '✅ ส่งคำขอแล้ว (' + outcome.referenceId + ')';
