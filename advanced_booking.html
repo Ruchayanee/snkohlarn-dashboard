@@ -67,6 +67,7 @@
         .map-wrap svg { width: 100%; height: auto; display: block; border-radius: 18px; }
         .map-wrap.loading .room-g { opacity: 0.6; }
         .map-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; font-size: 12px; color: var(--muted); margin-top: 10px; }
+        .map-legend .legend-note { flex-basis: 100%; text-align: center; font-size: 11px; }
         .map-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
         .map-summary { text-align: center; font-size: 14px; font-weight: 600; margin: 8px 0 20px; min-height: 20px; }
         .room-g { cursor: pointer; outline: none; transform-box: fill-box; transform-origin: center; transition: filter 0.2s; }
@@ -184,10 +185,11 @@
                     <g class="cloud" opacity="0.5" style="animation-delay:-22s"><ellipse cx="0" cy="720" rx="70" ry="24" fill="#fff"/><ellipse cx="44" cy="704" rx="42" ry="22" fill="#fff"/></g>
                 </svg>
                 <div class="map-legend">
-                    <span><i style="background:#6FC3AE"></i>Standard (1-5) 1,900฿</span>
-                    <span><i style="background:#F29CC0"></i>Jacuzzi (6-7) 3,500฿</span>
-                    <span><i style="background:#F6C760"></i>Family (8-9) 2,900฿</span>
-                    <span><i style="background:#7DADF0"></i>Deluxe Twin Bed (10) 2,900฿</span>
+                    <span><i style="background:#6FC3AE"></i>Standard (1-5) เริ่มต้น 1,900฿</span>
+                    <span><i style="background:#F29CC0"></i>Jacuzzi (6-7) เริ่มต้น 3,500฿</span>
+                    <span><i style="background:#F6C760"></i>Family (8-9) เริ่มต้น 2,900฿</span>
+                    <span><i style="background:#7DADF0"></i>Deluxe Twin Bed (10) เริ่มต้น 2,900฿</span>
+                    <span class="legend-note">ราคาเริ่มต้นต่อคืน ราคาจริงขึ้นอยู่กับวันและจำนวนผู้เข้าพัก แอดมินจะแจ้งยืนยันอีกครั้ง</span>
                 </div>
             </div>
             <div class="map-summary" id="selectedSummary" aria-live="polite"></div>
