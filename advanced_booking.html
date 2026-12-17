@@ -29,6 +29,10 @@
         .btn-primary:hover, .btn-secondary:hover, .btn-submit:hover { transform: translateY(-1px); }
         .availability-preview { margin-top: 18px; display: none; }
         .availability-preview.show { display: block; }
+        .next-night-hint { display: none; margin-top: 12px; padding: 12px 14px; border-radius: 14px; font-size: 14px; line-height: 1.6; background: #fff8e1; color: #6d4c00; border: 1px solid #f1d58a; text-align: left; }
+        .next-night-hint.show { display: block; }
+        .next-night-hint.ok { background: #e8f5e9; color: #1b5e20; border-color: #a5d6a7; }
+        .next-night-hint button { margin-top: 8px; padding: 8px 14px; border-radius: 10px; border: 0; background: var(--gold); color: #fff; font-family: inherit; font-size: 14px; cursor: pointer; }
         .availability-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
         .availability-chip { background: white; border: 1px solid var(--line); border-radius: 12px; padding: 12px 8px; text-align: center; }
         .availability-chip strong { display: block; font-size: 20px; color: var(--gold); }
@@ -121,6 +125,7 @@
                             <div class="availability-chip"><strong id="previewFam">-</strong><span>Family</span></div>
                             <div class="availability-chip"><strong id="previewSea">-</strong><span>Deluxe Twin Bed</span></div>
                         </div>
+                        <div class="next-night-hint" aria-live="polite"></div>
                     </div>
                     <div class="date-actions">
                         <button class="btn-primary" onclick="enterBookingForm()">ดูห้องว่าง</button>
@@ -145,6 +150,7 @@
                 <div><label>เช็คอิน</label><input type="date" id="cin" onchange="syncDatesToWelcome(); checkAvailability()"></div>
                 <div><label>เช็คเอาท์</label><input type="date" id="cout" onchange="syncDatesToWelcome(); checkAvailability()"></div>
             </div>
+            <div class="next-night-hint" aria-live="polite"></div>
             <div class="form-grid" style="margin-top:15px">
                 <div><label>ผู้ใหญ่</label><input type="number" id="adults" value="2" min="1" onchange="validateCapacity()"></div>
                 <div><label>เด็ก (4-10 ปี)</label><input type="number" id="kidsOver4" value="0" min="0" onchange="validateCapacity()"></div>
@@ -428,6 +434,7 @@
             availabilitySeq++;
             availabilityOk = false;
             renderAvailability();
+            renderNextNightHint(null);
             document.getElementById('dateWarning').style.display = 'block';
             return;
         }
@@ -454,8 +461,10 @@
             availabilityOk = true;
             renderAvailability();
             if (status) status.innerText = `ห้องว่างสำหรับ ${countNights(cin, cout)} คืนที่เลือก`;
+            renderNextNightHint(bookedRoomsByDate, cin, cout);
         } catch (err) {
             if (seq !== availabilitySeq) return;
+            renderNextNightHint(null);
             availabilityOk = false;
             renderAvailability();
             if (status) status.innerText = 'ไม่สามารถเช็กห้องว่างได้ กรุณาลองใหม่อีกครั้ง';
@@ -463,6 +472,48 @@
         } finally {
             if (seq === availabilitySeq) document.getElementById('mapWrap').classList.remove('loading');
         }
+    }
+
+    // ช่วงที่เลือกเต็มทุกประเภท → บอกว่าถ้าเลื่อนไป 1 วัน (จำนวนคืนเท่าเดิม) ยังว่างไหม พร้อมปุ่มเลื่อนวัน
+    const THAI_MONTHS_SHORT = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+    function thaiShortDate(key) { const d = parseLocalDate(key); return d.getDate() + ' ' + THAI_MONTHS_SHORT[d.getMonth()]; }
+    function renderNextNightHint(booked, cin, cout) {
+        const boxes = document.querySelectorAll('.next-night-hint');
+        const full = booked && Object.keys(inv).every(k => Number(inv[k] || 0) <= 0);
+        boxes.forEach(box => { box.textContent = ''; box.classList.remove('show', 'ok'); });
+        if (!full) return;
+        const c2 = nextDate(cin), o2 = nextDate(cout), nights = countNights(cin, cout);
+        const inv2 = computeInventory(getLockedRoomsForStay(booked, c2, o2));
+        const any = Object.keys(inv2).some(k => inv2[k] > 0);
+        const names = { std: 'Standard', jac: 'Jacuzzi', fam: 'Family', sea: 'Deluxe Twin Bed' };
+        const range2 = thaiShortDate(c2) + ' – ' + thaiShortDate(o2) + ' (' + nights + ' คืน)';
+        boxes.forEach(box => {
+            const head = document.createElement('div');
+            head.textContent = 'ช่วงวันที่เลือกห้องเต็มทุกประเภทแล้วค่ะ 🙏';
+            box.appendChild(head);
+            const line = document.createElement('div');
+            if (any) {
+                line.textContent = '✨ แต่ถ้าเลื่อนเป็น ' + range2 + ' ยังว่าง: ' +
+                    Object.keys(names).map(k => names[k] + ' ' + (inv2[k] > 0 ? inv2[k] + ' ห้อง' : 'เต็ม')).join(' · ');
+                box.appendChild(line);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = 'เลื่อนเป็น ' + range2;
+                btn.onclick = () => shiftStayDates(c2, o2);
+                box.appendChild(btn);
+                box.classList.add('ok');
+            } else {
+                line.textContent = 'เลื่อนไป 1 วัน (' + range2 + ') ก็เต็มเช่นกัน ลองเลือกวันอื่นได้เลยค่ะ';
+                box.appendChild(line);
+            }
+            box.classList.add('show');
+        });
+    }
+    function shiftStayDates(cin, cout) {
+        document.getElementById('cin').value = cin;
+        document.getElementById('cout').value = cout;
+        syncDatesToWelcome();
+        checkAvailability(true);
     }
 
     // ---------- แผนที่ห้องพักแบบการ์ตูน (SVG) ----------
