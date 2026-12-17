@@ -288,6 +288,7 @@
 
         buildRoomMap();
         renderAvailability();
+        applyDatesFromUrl();
 
         const nameInput = document.getElementById('name');
         const psid = getPsid();
@@ -307,6 +308,17 @@
         } finally {
             nameInput.placeholder = 'กรอกชื่อ-นามสกุล';
         }
+    }
+
+    // ลิงก์จากแชท LINE ใส่วันที่มาให้ (?cin=yyyy-mm-dd&cout=yyyy-mm-dd) → เติมวันแล้วเช็กห้องว่างทันที (วันผิดรูปแบบ/ย้อนหลัง → ไม่เติม)
+    function applyDatesFromUrl() {
+        const q = new URLSearchParams(window.location.search);
+        const cin = q.get('cin'), cout = q.get('cout');
+        const real = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '') && formatDateLocal(parseLocalDate(v)) === v;
+        if (!real(cin) || !real(cout) || !isValidDateRange(cin, cout) || cin < formatDateLocal(new Date())) return;
+        document.getElementById('welcomeCin').value = cin;
+        document.getElementById('welcomeCout').value = cout;
+        syncDatesFromWelcome(true);
     }
 
     function parseLocalDate(dateString) {
