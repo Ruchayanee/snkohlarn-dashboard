@@ -1228,7 +1228,11 @@
                 s.appendChild(opt);
             });
             if(sorted.length > 0) {
-                s.value = allDataByMonth[currentMonth] ? currentMonth : sorted[sorted.length - 1];
+                // เปิดเดือนปัจจุบัน (เวลาไทย) ; เดือนนี้ยังไม่มีข้อมูล → เดือนล่าสุดที่ผ่านมา (ไม่กระโดดไปเดือนที่จองล่วงหน้า)
+                const nowMonth = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' }).slice(0, 7);
+                const pastOrNow = sorted.filter(m => m <= nowMonth);
+                const fallback = allDataByMonth[nowMonth] ? nowMonth : (pastOrNow.length ? pastOrNow[pastOrNow.length - 1] : sorted[0]);
+                s.value = allDataByMonth[currentMonth] ? currentMonth : fallback;
                 changeMonth();
             }
         }
