@@ -2,139 +2,252 @@
 <html lang="th">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>SN Koh Larn - Super App</title>
     
     <link rel="apple-touch-icon" href="https://i.postimg.cc/K8NJswRQ/SN-LOGOAPP.jpg">
     <link rel="icon" type="image/jpeg" href="https://i.postimg.cc/K8NJswRQ/SN-LOGOAPP.jpg">
     <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet">
     <style>
-        :root { --ink: #17283d; --muted: #64748b; --cream: #f8f5f2; --gold: #b68a4a; --line: #e8e1d7; }
-        * { box-sizing: border-box; }
-        body {
-            font-family: 'Kanit', sans-serif;
-            background: radial-gradient(circle at 10% 0%, rgba(182,138,74,.16), transparent 30%), linear-gradient(180deg, #fbf9f6, var(--cream));
-            color: var(--ink);
-            display: flex; 
-            flex-direction: column; 
-            justify-content: center; 
-            align-items: center; 
-            min-height: 100vh; 
-            margin: 0; 
-            text-align: center;
-            padding: 24px 16px 42px;
-            position: relative;
-        }
-        .app-shell { width: 100%; max-width: 520px; background: rgba(255,255,255,.8); border: 1px solid var(--line); border-radius: 32px; padding: 24px 20px 22px; box-shadow: 0 24px 60px rgba(23,40,61,.12); backdrop-filter: blur(8px); }
-        .welcome-panel { display: grid; grid-template-columns: 1fr 130px; align-items: end; gap: 10px; margin-bottom: 18px; text-align: left; }
-        .welcome-kicker { color: var(--gold); letter-spacing: .12em; text-transform: uppercase; font-size: 12px; font-weight: 600; margin: 0 0 6px; }
-        .welcome-title { color: var(--ink); font-size: clamp(25px, 6vw, 34px); line-height: 1.2; margin: 0; }
-        .welcome-note { color: var(--muted); font-size: 14px; line-height: 1.65; margin: 8px 0 0; }
-        .host-illustration { width: 130px; height: 145px; justify-self: end; filter: drop-shadow(0 12px 12px rgba(23,40,61,.12)); }
-        .host-illustration .wave { transform-box: fill-box; transform-origin: 15% 90%; animation: wave 2.8s ease-in-out infinite; }
-        @keyframes wave { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(12deg); } }
-        @media (prefers-reduced-motion: reduce) { .host-illustration .wave { animation: none; } }
-        .subtitle { 
-            color: #777;
-            font-size: 18px;
-            margin: -42px 0 16px;
-            margin-bottom: 12px; 
-            letter-spacing: 0.5px;
-            font-weight: 600;
-        }
-        .btn-app {
-            display: flex; align-items: center; justify-content: center; gap: 12px;
-            width: 100%; max-width: 380px; padding: 18px 20px; margin: 0 auto 12px;
-            font-size: 18px; font-weight: 600; color: white; text-decoration: none;
-            border-radius: 16px; box-shadow: 0 8px 18px rgba(0,0,0,0.1);
-            transition: transform .2s, box-shadow .2s, filter .2s;
-        }
-        .btn-app:hover { transform: translateY(-2px); box-shadow: 0 12px 24px rgba(0,0,0,.14); filter: brightness(1.03); }
-        .btn-app:focus-visible, .bell-container:focus-visible { outline: 3px solid rgba(182,138,74,.55); outline-offset: 3px; }
-        .btn-app:active { transform: scale(0.98); }
-        .btn-book { background-color: #059669; }
-        .btn-pay { background-color: #2563eb; }
-        .btn-verify { background-color: #f39c12; } 
-        .btn-cafe { background-color: #8b6f52; }
-        .btn-dash { background-color: #1e293b; }
-        .btn-assistant { background: linear-gradient(135deg, #6d28d9, #9333ea); }
+        :root { --ink:#17283d; --navy:#172f48; --muted:#59697c; --cream:#f8f5f0; --edge:#d6d3cc; --line:#e8e1d7; --gold:#b68a4a; --green:#20715b; --blue:#2259a6; --danger:#aa433b; --shadow:0 4px 18px #17283d0a; }
+        * { box-sizing:border-box; }
+        body { margin:0; color:var(--ink); background:var(--cream); font:400 16px/1.5 'Kanit','Noto Sans Thai',Thonburi,sans-serif; font-variant-numeric:tabular-nums; }
+        button, input, select { font:inherit; color:inherit; }
+        button, summary, select { cursor:pointer; }
+        button, a, input, select { touch-action:manipulation; }
+        button:disabled { cursor:default; }
+        :focus-visible { outline:3px solid #b17c31; outline-offset:2px; }
+        ::selection { background:#ffe0a0; color:#312010; }
+        .sn-icon { display:inline-block; flex:none; width:22px; height:22px; vertical-align:middle; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; fill:none; }
+        @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; } }
 
-        .bell-container {
-            position: absolute;
-            top: 18px;
-            right: 18px;
-            font-size: 28px;
-            cursor: pointer;
-            text-decoration: none;
-            transition: transform 0.2s;
+        .sn-nav { position:fixed; z-index:20; inset:auto 0 0; display:grid; grid-template-columns:repeat(4,minmax(0,145px)); justify-content:center; border-top:1px solid var(--line); background:#fff; box-shadow:0 -5px 22px #17283d06; padding-bottom:env(safe-area-inset-bottom); }
+        .sn-nav a { display:flex; flex-direction:column; align-items:center; justify-content:center; position:relative; min-height:66px; color:var(--muted); gap:3px; text-decoration:none; font-size:12px; font-weight:500; }
+        .sn-nav a[aria-current], .sn-nav a:hover { color:#82591f; }
+        .sn-nav a[aria-current]::before { content:""; position:absolute; inset:-1px auto auto; width:36px; height:3px; background:var(--gold); border-radius:4px; }
+        html { scroll-padding-bottom:calc(84px + env(safe-area-inset-bottom)); }
+        [hidden] { display:none !important; }
+        a { color:inherit; text-decoration:none; }
+        h1, h2, p { margin:0; }
+        button { border:0; padding:0; background:none; }
+        .splash { background:#061928; color:#fff2d4; }
+        .poster { min-height:558px; height:100vh; height:100svh; width:100%; max-width:max(390px,58vh); margin:auto; text-align:center; position:relative; isolation:isolate; }
+        .sunset, .scene { position:absolute; inset:0; width:100%; height:100%; z-index:-1; }
+        .identity { padding-top:max(12vh,calc(env(safe-area-inset-top) + 28px)); }
+        .seal { display:block; position:relative; width:1em; height:1em; font-size:clamp(76px,min(14vh,30vw),118px); margin:auto; border-radius:50%; padding:.055em; outline:1px solid #dbae68; outline-offset:.036em; background:linear-gradient(142deg,#b87d39,#ffebae 22%,#b8843c 41%,#f5d895 60%,#976332 81%,#fff1c4); box-shadow:0 .048em .12em #0e0a0782; }
+        .seal svg { display:block; width:100%; height:100%; background:radial-gradient(circle at 35% 28%,white 30%,#f8e9ce); border-radius:50%; box-shadow:0 0 0 .02em #50371c; }
+        .identity .seal::after { content:""; position:absolute; left:6%; top:0; width:24%; height:24%; background:#fff3c4; clip-path:polygon(50% 0,56% 43%,100% 50%,56% 57%,50% 100%,44% 57%,0 50%,44% 43%); }
+        .wordmark { width:min(83%,320px); margin:clamp(21px,3.75vh,32px) auto 0; }
+        .wordmark svg { width:100%; display:block; }
+        .signature, .island-label { display:flex; align-items:center; justify-content:center; gap:15px; color:#f8dfa9; font-size:14px; font-weight:500; }
+        .signature { margin-top:14px; letter-spacing:.34em; padding-left:.34em; }
+        .signature::before, .signature::after, .island-label::before, .island-label::after { content:""; height:1px; width:42px; background:linear-gradient(90deg,transparent,#ebc681); }
+        .signature::after, .island-label::after { transform:rotate(180deg); }
+        .tagline { margin:12px 0 0; text-shadow:0 1px 4px #0c2034; }
+        .actions-start { position:absolute; bottom:max(6%,calc(16px + env(safe-area-inset-bottom))); width:100%; }
+        .launch { display:flex; align-items:center; justify-content:center; gap:16px; position:relative; margin:auto; width:min(82%,318px); min-height:66px; border-radius:40px; color:#2a1c12; font-size:26px; font-weight:600; background:linear-gradient(111deg,#bf8a43,#e9bd73 15%,#ffe59f 41%,#f7d28c 59%,#e1ae5f 88%,#d39949); border:1px solid #ffe1a1; box-shadow:inset 0 1px 1px #fff2c6b3,inset 0 -2px 4px #95612294,0 2px 0 #8b5a22,0 8px 26px #030f1b78; transition:transform .18s; }
+        .launch::before { content:""; position:absolute; inset:4px; border:1px solid #86521985; border-radius:inherit; }
+        .launch .sn-icon { width:32px; height:32px; }
+        .launch:active, .btn-app:active { transform:scale(.98); }
+        .island-label { margin-top:22px; gap:11px; font-weight:400; }
+        .island-label i { width:5px; height:5px; background:currentColor; transform:rotate(45deg); }
+        @media (max-height:710px) {
+            .identity { padding-top:max(7vh,calc(env(safe-area-inset-top) + 18px)); }
+            .wordmark { margin-top:20px; width:min(76%,270px); }
+            .signature, .tagline, .island-label { margin-top:9px; }
+            .launch { min-height:56px; }
+            .actions-start { bottom:max(4%,env(safe-area-inset-bottom)); }
         }
-        .bell-container:hover { transform: translateY(-2px); }
-        .bell-badge {
-            position: absolute;
-            top: -5px;
-            right: -8px;
-            background-color: #ff3b30;
-            color: white;
-            border-radius: 50%;
-            padding: 4px 10px;
-            font-size: 16px;
-            font-weight: bold;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
-            display: none;
+        .directory { margin:auto; max-width:580px; padding:env(safe-area-inset-top) 16px calc(88px + env(safe-area-inset-bottom)); }
+        .entering { animation:arrive .36s cubic-bezier(.2,.78,.2,1); }
+        @keyframes arrive { from { opacity:.35; transform:translateY(30px); } }
+        .mhead, .brand, .btn-app, .bell-container, .welcome a { display:flex; align-items:center; }
+        .mhead { min-height:75px; justify-content:space-between; padding-right:2px; }
+        .brand { text-align:left; gap:10px; }
+        .brand > svg { width:15px; margin-right:-4px; color:#82591f; }
+        .brand .seal { font-size:39px; margin:0; }
+        .brand strong { font:600 clamp(15px,4.5vw,18px)/1.25 Georgia,serif; letter-spacing:.09em; }
+        .brand small { display:block; letter-spacing:.16em; font-weight:500; color:#82591f; font-size:11px; }
+        .bell-container { position:relative; justify-content:center; width:44px; height:44px; border:1px solid var(--line); border-radius:50%; background:white; }
+        .bell-badge { display:none; min-width:23px; border-radius:12px; padding:2px 6px; background:#ba4034; color:white; font-weight:600; font-size:12px; text-align:center; }
+        #slipBadge { position:absolute; right:-5px; top:-5px; box-shadow:0 0 0 2px white; }
+        .welcome { position:relative; overflow:hidden; isolation:isolate; border-radius:18px; background:#17364b; color:white; padding:24px 20px; min-height:176px; }
+        .welcome h1 { font-size:26px; font-weight:600; }
+        .welcome p { font-size:14px; }
+        .welcome a { border:1px solid #ffffff80; background:#102b4199; margin-top:18px; min-height:44px; width:fit-content; gap:8px; padding:8px 12px; border-radius:12px; font-size:14px; font-weight:500; }
+        .welcome .sn-icon { width:17px; height:17px; }
+        .home-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:16px 0; }
+        .home-actions a { display:grid; position:relative; overflow:hidden; grid-template-columns:1fr auto; align-content:space-between; border-radius:16px; background:linear-gradient(125deg,#216b60,#14473f); color:white; padding:16px; min-height:132px; }
+        .home-actions a + a { background:linear-gradient(130deg,#345e93,#1c3756); }
+        .home-actions .sn-icon { width:29px; height:29px; }
+        .home-actions .sn-icon + .sn-icon { transform:rotate(-36deg); }
+        .home-actions strong { grid-column:1/-1; font-size:clamp(16px,4.5vw,19px); line-height:1.4; font-weight:600; }
+        .home-actions small { display:block; font-weight:400; font-size:13px; }
+        .sn-waves { position:absolute; inset:auto 0 0; width:100%; height:72%; opacity:.11; pointer-events:none; }
+        h2 { font-size:19px; font-weight:600; margin-bottom:9px; }
+        .links { background:white; padding:0 14px; border-radius:16px; box-shadow:var(--shadow); }
+        .links .btn-app { gap:12px; font-weight:500; border-bottom:1px solid var(--line); min-height:59px; transition:color .15s; }
+        .links .btn-app:hover { color:#82591f; }
+        .links .btn-app:last-child { border:0; }
+        .links .sn-icon:first-child { background:var(--tone); color:var(--shade); border-radius:11px; width:37px; height:37px; padding:8px; }
+        .links .sn-icon:last-child { width:16px; color:var(--muted); }
+        .links .label { flex:1; }
+        .btn-dash { --tone:#e5ecf7; --shade:#284e80; }
+        .btn-verify { --tone:#fcf0da; --shade:#99510d; }
+        .btn-cafe { --tone:#f1e7dd; --shade:#85502c; }
+        .btn-assistant { --tone:#ebe7fb; --shade:#6147aa; }
+        @media (max-width:360px) {
+            .directory { padding-inline:11px; }
+            .brand { gap:8px; }
+            .home-actions { gap:9px; }
+            .home-actions a { padding:14px 10px; }
+            .links .btn-app { font-size:14px; gap:8px; }
         }
     </style>
 </head>
 <body>
 
-<div class="app-shell">
-
-    <!-- ปุ่มกระดิ่ง (ทางลัดตรวจสอบการโอน) -->
-    <a href="dashboard.html?tab=verify" class="bell-container">
-        🔔<span class="bell-badge" id="slipBadge">0</span>
-    </a>
-
-    <div class="welcome-panel">
-        <div>
-            <p class="welcome-kicker">SN Koh Larn · Admin</p>
-            <h1 class="welcome-title">ยินดีต้อนรับครับ</h1>
-            <p class="welcome-note">จัดการการจอง รายได้ และงานประจำวันของที่พักได้จากหน้านี้</p>
+<section class="splash" aria-label="หน้าต้อนรับ" hidden>
+    <div class="poster">
+    <svg class="sunset" viewBox="0 0 390 844" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+            <linearGradient id="dusk" x2="0" y2="1">
+                <stop stop-color="#051522"/><stop offset=".32" stop-color="#103449"/><stop offset=".43" stop-color="#384c55"/>
+                <stop offset=".5" stop-color="#bb7859"/><stop offset=".58" stop-color="#ffc375"/><stop offset=".62" stop-color="#ffc478"/>
+                <stop offset=".69" stop-color="#436477"/><stop offset=".85" stop-color="#0b293e"/><stop offset="1" stop-color="#041626"/>
+            </linearGradient>
+            <radialGradient id="glow">
+                <stop stop-color="#fffbe6"/><stop offset=".4" stop-color="#ffe792" stop-opacity=".95"/><stop offset="1" stop-color="#ffb953" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="light" x2="0" y2="1"><stop stop-color="#fff8b9"/><stop offset="1" stop-color="#eca95c" stop-opacity="0"/></linearGradient>
+            <linearGradient id="sail"><stop stop-color="#cd8960"/><stop offset=".55" stop-color="#fff0b6"/><stop offset="1" stop-color="#fffbe1"/></linearGradient>
+            <path id="leaf" d="M0 0C18-24 59-40 97-9L82-13 86-9 72-14 76-9 65-14 69-10 53-14 61-9 43-12 49-8 32-10 38-7 22-6 28-4Z"/>
+            <g id="palm" fill="#061a29">
+                <use href="#leaf"/><use href="#leaf" transform="rotate(25) scale(.88)"/><use href="#leaf" transform="rotate(50) scale(.98)"/>
+                <use href="#leaf" transform="rotate(76) scale(1.06)"/><use href="#leaf" transform="rotate(-24) scale(.78)"/>
+            </g>
+            <path id="star" d="M-4 0Q0 0 0-6Q0 0 4 0Q0 0 0 6Q0 0-4 0" fill="#ffe8a8"/>
+        </defs>
+        <rect width="390" height="844" fill="url(#dusk)"/>
+        <g fill="#ffe6ab" opacity=".7">
+            <circle cx="93" cy="34" r=".85"/><circle cx="126" cy="70" r=".7"/><circle cx="202" cy="19" r=".7"/>
+            <circle cx="350" cy="112" r="1"/><circle cx="37" cy="233" r="1"/><circle cx="60" cy="145" r=".8"/>
+            <circle cx="207" cy="64" r="1"/><circle cx="307" cy="139" r=".8"/><circle cx="328" cy="52" r=".7"/><circle cx="366" cy="195" r="1"/>
+            <circle cx="44" cy="312" r=".8"/><circle cx="277" cy="210" r=".8"/><circle cx="276" cy="296" r=".7"/>
+            <use href="#star" x="304" y="80"/><use href="#star" x="51" y="171"/><use href="#star" x="344" y="253"/>
+        </g>
+        <use href="#palm" transform="translate(-18 12) rotate(9) scale(1.6)" opacity=".7"/>
+        <circle cx="261" cy="465" r="156" fill="url(#glow)"/>
+        <circle cx="261" cy="460" r="38" fill="#fffbde"/>
+        <path d="M0 432Q70 433 162 450L47 442ZM390 474L176 471 390 469Z" fill="#f59f72" opacity=".32"/>
+        <path d="M0 451L60 462 96 474 141 484 166 495 189 498 218 511 259 520H0ZM390 478L361 487 345 501 320 505 282 520H390Z" fill="#a06458"/>
+        <path d="M0 455L67 473 119 492 148 511 194 522H0ZM390 485L356 501 336 515 309 519 290 531H390Z" fill="#4c4550"/>
+        <path d="M0 473L42 480 79 500 95 516 149 528H0ZM390 493L363 501 344 523 306 531H390Z" fill="#1b3944"/>
+        <path d="M209 520H302L348 676H155Z" fill="url(#light)" opacity=".46"/>
+        <g stroke="url(#light)" stroke-linecap="round" stroke-width="1.65">
+            <path d="M229 521h63m-73 3h27m5 0h45m-52 3h38m-49 3h28m8 0h30m-60 4h40m-56 3h23m8 0h28m-33 4h35m-40 4h26m6 0h22m-70 4h44m-26 5h36m-50 3h26m11 1h30m-61 4h39m-60 5h40m-8 4h35m-54 6h40m-31 4h61m-56 5h22m-40 4h41m10-2h26m-38 9h22m-35 7h31m-77 5h48m-22 8h47m-37 12h22m-50 10h59m-14 16h42"/>
+        </g>
+        <path d="M34 535h31m89 11h54m-35 10h13m-121 23h97m-130-10h33m-54 21h80m41-6h33m128-42h40m-31 20h70m-90 14h43m-199 35h70m93-15h77" fill="none" stroke="#ffe3ad" opacity=".52"/>
+        <use href="#star" x="280" y="549"/><use href="#star" x="254" y="563"/><use href="#star" x="238" y="608"/>
+        <g fill="#0b2433"><path d="M86 562h64l-9 8H95Z"/><path d="M115 489v75" stroke="#142532" stroke-width="2"/><path d="M114 493Q94 518 89 555H114ZM118 499Q124 534 144 554L118 556Z" fill="url(#sail)"/><path d="M115 490l-11 3 11 2Z" fill="#c3723e"/></g>
+        <path d="M108 409q7 0 13 5 6-5 13-4-9 2-13 8-5-6-13-9M159 392q5 0 8 2 3-5 9-6-6 3-8 9ZM142 431q4 0 8 3 3-3 8-2-4 0-8 5Z" fill="#323240"/>
+        <use href="#palm" transform="translate(-11 408) rotate(14) scale(1.05)"/>
+        <use href="#palm" transform="translate(402 392) scale(-1.12 1.12) rotate(9)"/>
+        <path d="M0 573L23 587 38 588 65 615 81 645 106 661 119 707 182 747 0 785ZM390 604L370 611 350 636 318 648 300 684 251 727 390 782Z" fill="#081b2a"/>
+        <path d="M0 648l28-39-15 49 47-38-30 51 38-16-33 36 40 7L0 742Zm390-9-30-28 12 42-32-18 21 37-31-5 60 62Z" fill="#102f3b"/>
+    </svg>
+        <div class="identity">
+            <span class="seal" aria-hidden="true"><svg viewBox="0 0 96 96">
+            <g id="resort"><g fill="#161616"><path d="M20 68h55v4H20zM23 51l19-9 33 11-1 3-32-11-19 9zM48 55h6v6h-6z"/>
+            <path id="pine" d="M33 25l-5 14 2-1-5 9 3-1-5 10 4-1-5 6 10-2v11h2V59l9 2-5-6 4 1-5-10 3 1-5-9 3 1Z"/>
+            <use href="#pine" transform="translate(47 19) scale(.73)"/><use href="#pine" transform="translate(1 28) scale(.59)"/></g>
+            <path d="M33 49h19M30 52h30M30 55h39M30 58h39M30 61h39M30 64h39M30 67h39M33 49v21m36-16v16" stroke="#161616" stroke-width=".7"/>
+        </g></svg></span>
+            <h1 class="wordmark" aria-label="SN KOHLARN"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 991 106"><defs><linearGradient id="a" gradientUnits="userSpaceOnUse" x1="0" x2="4" y1="-4" y2="105"><stop stop-color="#fff3ce"/><stop offset=".3" stop-color="#fae4b0"/><stop offset=".68" stop-color="#f4d08d"/><stop offset="1" stop-color="#d89e51"/></linearGradient></defs><g fill="url(#a)" fill-rule="evenodd"><path transform="translate(1 3)" d="M59 0L60 24H57C54 11 47 3 32 3C22 3 14 10 14 18C14 29 23 34 38 42C55 51 65 58 65 74C65 91 51 102 33 102C20 102 13 97 10 97Q7 97 6 102H3L2 75H5Q12 98 33 98C45 98 54 91 54 81C54 70 44 64 29 56C14 48 4 41 4 26C4 9 17 -2 33 -2C43 -2 51 3 54 3Q56 3 56 0Z"/><path transform="translate(80 3)" d="M0 100V97Q10 97 10 88V10Q6 4 0 3V0H22L86 76V13Q86 3 74 3V0H102V3Q91 3 91 13V102H88L15 15V88Q15 97 27 97V100Z"/><path transform="translate(237 3)" d="M1 0H41V3Q29 3 29 12V51L70 11Q77 3 63 3V0H97V3Q88 3 79 10L42 46L85 89Q93 97 101 97V100H76L29 52V88Q29 97 41 97V100H1V97Q14 97 14 88V12Q14 3 1 3Z"/><path transform="translate(347 3)" d="M54 -2C84 -2 105 20 105 49C105 81 81 102 53 102C23 102 2 81 2 51C2 21 24 -2 54 -2ZM53 2C29 2 19 23 19 47C19 72 30 98 55 98C77 98 88 77 88 53C88 26 76 2 53 2Z"/><path transform="translate(465 3)" d="M1 0H41V3Q28 3 28 12V46H77V12Q77 3 64 3V0H104V3Q92 3 92 12V88Q92 97 104 97V100H64V97Q77 97 77 88V51H28V88Q28 97 41 97V100H1V97Q13 97 13 88V12Q13 3 1 3Z"/><path transform="translate(580 3)" d="M1 0H43V3Q28 3 28 12V88Q28 95 36 95H51Q75 95 82 73H85L77 100H1V97Q13 97 13 88V12Q13 3 1 3Z"/><path transform="translate(665 3)" d="M-1 100V97Q8 97 13 85L50 -2H54L92 88Q96 97 104 97V100H65V97Q80 96 75 86L66 65H29L21 85Q16 97 31 97V100ZM31 60H64L48 20Z"/><path transform="translate(777 3)" d="M1 0H41C67 0 81 9 81 26C81 40 71 49 54 52L77 83Q88 98 101 99V101C82 102 76 102 65 89L39 54H28V88Q28 97 42 97V100H1V97Q13 97 13 88V12Q13 3 1 3ZM28 5V50H37Q65 50 65 27C65 11 53 4 37 4Z"/><path transform="translate(888 3)" d="M0 100V97Q10 97 10 88V10Q6 4 0 3V0H22L86 76V13Q86 3 74 3V0H102V3Q91 3 91 13V102H88L15 15V88Q15 97 27 97V100Z"/></g></svg></h1>
+            <p class="signature">SUPER APP</p>
+            <p class="tagline">จัดการที่พักและคาเฟ่</p>
         </div>
-        <svg class="host-illustration" viewBox="0 0 150 165" role="img" aria-label="ผู้ช่วยผู้ชายสวมเสื้อโปโลสีกรมท่ายืนโบกมือทักทาย">
-            <ellipse cx="77" cy="154" rx="45" ry="7" fill="#d9d0c3" opacity=".7"/>
-            <path d="M45 151c2-27 8-49 18-59h29c10 10 16 32 18 59z" fill="#1b334c"/>
-            <path d="M62 94c5 7 11 11 17 11s12-4 17-11l7 8c-7 11-15 16-24 16s-17-5-24-16z" fill="#f5c6a8"/>
-            <path d="M61 97c5 9 11 13 18 13s13-4 18-13l-6-6H68z" fill="#f8f0e6"/>
-            <path d="M69 91h20v10H69z" fill="#b68a4a"/>
-            <path d="M64 97c-2-16-1-27 5-35 4-6 10-9 17-9 11 0 20 8 21 20 1 12-4 24-14 29-8 4-20 1-29-5z" fill="#f5c6a8"/>
-            <path d="M63 63c0-13 10-25 25-25 14 0 23 9 23 23-7-4-14-7-23-6-9 1-16 5-25 8z" fill="#3d2923"/>
-            <path d="M65 58c4-14 13-20 24-20 10 0 18 5 22 14-10-4-20-5-30-1-5 2-10 5-16 7z" fill="#4b3027"/>
-            <circle cx="77" cy="67" r="2" fill="#17283d"/><circle cx="95" cy="67" r="2" fill="#17283d"/>
-            <path d="M82 78c4 3 8 3 12 0" fill="none" stroke="#a85f59" stroke-width="2" stroke-linecap="round"/>
-            <path d="M66 110l-18 21" stroke="#f5c6a8" stroke-width="9" stroke-linecap="round"/>
-            <g class="wave"><path d="M101 111l24-23" stroke="#f5c6a8" stroke-width="9" stroke-linecap="round"/><path d="M123 88l6-13M123 88l12-7M123 88l14 1M123 88l8 10" stroke="#f5c6a8" stroke-width="6" stroke-linecap="round"/></g>
-            <path d="M58 150l-8 8M97 150l8 8" stroke="#17283d" stroke-width="7" stroke-linecap="round"/>
-            <path d="M59 121h34" stroke="#31536f" stroke-width="2" opacity=".8"/><circle cx="82" cy="122" r="3" fill="#b68a4a"/>
-        </svg>
+        <div class="actions-start">
+            <button type="button" id="start" class="launch">เริ่มต้น <svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button>
+            <p class="island-label">เกาะล้าน<i></i>พัทยา</p>
+        </div>
     </div>
-
-    <!-- โลโก้ SN Kohlarn -->
-    <img src="https://i.postimg.cc/zDw9HWXS/IMG-5036.jpg" alt="SN Koh Larn Logo" style="width: 260px; max-width: 80vw; margin: 0 auto; display: block; mix-blend-mode: multiply;">
-    
-    <div class="subtitle">Super App Management System</div>
-
-    <!-- เมนูหลัก -->
-    <a href="dashboard.html" class="btn-app btn-dash">📊 ระบบบัญชี และ สต๊อก</a>
-    <a href="booking.html" class="btn-app btn-book">📝 ระบบการจองห้องพัก</a>
-    <a href="payment.html" class="btn-app btn-pay">💳 ชำระเงินค่าห้อง</a>
-    <a href="management-assistant.html" class="btn-app btn-assistant">✨ ผู้ช่วยบริหาร</a>
-    
-    <!-- ปุ่มตรวจสอบการโอน (ต้องส่งค่า ?tab=verify ไปด้วย) -->
-    <a href="dashboard.html?tab=verify" class="btn-app btn-verify">🔔 ตรวจสอบการโอนเงิน</a>
-    <a href="cafe-admin.html" class="btn-app btn-cafe">☕ ออเดอร์ Cafe Khunnay</a>
-
-</div>
+</section>
+<main class="app-shell directory">
+    <header class="mhead">
+        <button type="button" class="brand" aria-label="กลับหน้าต้อนรับ"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg><span class="seal" aria-hidden="true"><svg viewBox="0 0 96 96"><use href="#resort"/></svg></span><span><strong>SN KOHLARN</strong><small>SUPER APP</small></span></button>
+        <a href="dashboard.html?tab=verify" class="bell-container" aria-label="ตรวจสอบการโอนเงิน"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10a7 7 0 0 1 14 0c0 4 2 5 2 7H3c0-2 2-3 2-7Zm5 10q2 3 4 0M12 2v1"/></svg><span class="bell-badge" id="slipBadge">0</span></a>
+    </header>
+    <section class="welcome">
+        <svg class="scene" viewBox="0 0 780 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#b7d9dd"/><stop offset=".64" stop-color="#ffe3ae"/><stop offset="1" stop-color="#e4b578"/></linearGradient>
+<linearGradient id="sea" x2="0" y2="1"><stop stop-color="#72b5b6"/><stop offset="1" stop-color="#174d61"/></linearGradient>
+<linearGradient id="fade"><stop stop-color="#102b41" stop-opacity=".93"/><stop offset=".37" stop-color="#123247" stop-opacity=".77"/><stop offset=".74" stop-color="#163b51" stop-opacity="0"/></linearGradient></defs>
+<rect width="780" height="360" fill="url(#sky)"/><circle cx="574" cy="130" r="61" fill="#fff2ca"/>
+<g fill="none" stroke="#ffefd0" stroke-width="2" opacity=".8"><circle cx="574" cy="130" r="73"/><circle cx="574" cy="130" r="84"/></g>
+<path fill="#84a5aa" d="M0 171L317 133 365 145 398 161 422 156 473 171 496 185 545 198H0Z"/>
+<path fill="#487a81" d="M780 111L730 122 689 143 665 144 647 160 608 174 599 185 550 196H780Z"/>
+<path fill="#2c616b" d="M780 127L709 151 692 177 652 184 619 198H780ZM0 125L334 140 377 170 426 179 451 197H0Z"/>
+<path fill="url(#sea)" d="M0 193H780V360H0z"/>
+<g stroke-linecap="round" stroke="#ffedbf" stroke-width="4"><path d="M495 198h129m-109 8h86m-79 10h40m10 0h45m-71 10h46m-23 11h50m-92 4h28m4 12h50m-89 15h49m-17 17h58m-134 12h50m53 5h44m-99 15h45"/><path opacity=".6" stroke-width="2" d="M391 221h60m-13-9h50m159 2h47m-63 22h33m-238 30h31m-38 36h72m39 34h83m-28-4h76"/></g>
+<path fill="#143f48" d="M780 203l-61 18-53 24-35 2-38 19 66-3 121-22zM780 290l-82 9-39 16-52 4-46 19-185 22h404Z"/>
+<g fill="#fff3ce"><path d="M488 166l-31 56h31Z"/><path d="M493 181v41h23Z" opacity=".8"/></g><path fill="#163848" d="M449 226h75l-12 9h-50z"/><path stroke="#163848" stroke-width="2" d="M490 165v62"/>
+<g fill="none" stroke="#234354" stroke-linecap="round" stroke-width="3"><path d="M413 87q13-4 20 6 3-11 17-12m-4-19q9-1 14 6 2-8 11-9m-66 55q7-4 13 2 3-7 10-7"/></g>
+<g fill="#123944"><path d="M766 347Q734 170 696 81Q727 113 785 340Z"/><path d="M703 87Q616 74 604 140Q650 102 703 87Q636 86 645 188Q658 127 703 87Q674 153 711 188Q692 129 703 87Q753 120 775 192Q776 105 703 87Q746 77 799 107Q760 51 703 87Q776 30 806 49Q777 0 703 87Q730 24 714 4Q688 23 703 87Q658 5 608 37Q655 42 703 87Q622 36 576 80Q649 66 703 87Z"/></g>
+<rect width="780" height="360" fill="url(#fade)"/></svg>
+        <h1>สวัสดีครับ</h1>
+        <p id="today"></p>
+        <a href="booking.html#calendarSection"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2Zm2-3v6m10-6v6M3 10h18m-13 5 3 3 5-5"/></svg> ปฏิทินห้องพัก <svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
+    </section>
+    <div class="home-actions">
+        <a href="booking.html" class="btn-app btn-book"><svg aria-hidden="true" class="sn-waves" viewBox="0 0 360 100" preserveAspectRatio="none" fill="none" stroke="currentColor">
+                <path id="curve" d="M-10 4C116 12 141 123 371 17"/>
+                <g id="tide"><use href="#curve" y="4"/><use href="#curve" y="8"/><use href="#curve" y="12"/><use href="#curve" y="16"/></g>
+                <use href="#tide" y="16"/><use href="#tide" y="32"/><use href="#tide" y="48"/>
+            </svg><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2Zm2-3v6m10-6v6M3 10h18m-13 5 3 3 5-5"/></svg><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg><strong>จองห้องพัก<small>ออนไลน์ / Walk-in</small></strong></a>
+        <a href="payment.html" class="btn-app btn-pay"><svg class="sn-waves" aria-hidden="true" viewBox="0 0 360 100" preserveAspectRatio="none" fill="none" stroke="currentColor"><use href="#tide"/><use href="#tide" y="16"/><use href="#tide" y="32"/><use href="#tide" y="48"/></svg><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8V5a2 2 0 0 0-2-2L5 5Q3 5 3 7v12q0 2 2 2h14q2 0 2-2V9q0-2-2-2H4m17 5h-5a2 2 0 0 0 0 5h5"/></svg><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg><strong>ชำระเงินค่าห้อง<small>เงินสด / QR</small></strong></a>
+    </div>
+    <h2>จัดการร้าน</h2>
+    <div class="links">
+        <a href="dashboard.html" class="btn-app btn-dash"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 16v-4m5 4V8m5 8V5"/></svg><span class="label">บัญชีและสต๊อก</span><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
+        <a href="dashboard.html?tab=verify" class="btn-app btn-verify"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H5a1 1 0 0 0-1 1v16h16V5q0-1-1-1h-3M9 2h6v5H9zm-1 12 3 3 5-6"/></svg><span class="label">ตรวจสอบการโอนเงิน</span><span class="bell-badge" id="menuSlipCount"></span><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
+        <a href="cafe-admin.html" class="btn-app btn-cafe"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h14v6a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6Zm14 1h2a3 3 0 0 1 0 6h-2M6 3v2m4-3v3m4-2v2"/></svg><span class="label">ออเดอร์ Cafe Khunnay</span><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
+        <a href="management-assistant.html" class="btn-app btn-assistant"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 3 2.5 7.5L20 13l-7.5 2.5L10 23l-2.5-7.5L0 13l7.5-2.5ZM19 1v6m-3-3h6"/></svg><span class="label">ผู้ช่วยบริหาร</span><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
+    </div>
+    <nav class="sn-nav" aria-label="เมนูหลัก">
+        <a href="index.html" aria-current="page"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 3l9 7v11h-6v-7H9v7H3Z"/></svg>หน้าหลัก</a>
+        <a href="booking.html"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2Zm2-3v6m10-6v6M3 10h18m-13 5 3 3 5-5"/></svg>จองห้อง</a>
+        <a href="payment.html"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8V5a2 2 0 0 0-2-2L5 5Q3 5 3 7v12q0 2 2 2h14q2 0 2-2V9q0-2-2-2H4m17 5h-5a2 2 0 0 0 0 5h5"/></svg>รับชำระ</a>
+        <a href="dashboard.html"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 16v-4m5 4V8m5 8V5"/></svg>บัญชี</a>
+    </nav>
+</main>
 
     <script>
+        // จำเฉพาะการผ่านหน้าต้อนรับของแท็บนี้
+        const splash = document.querySelector('.splash');
+        const directory = document.querySelector('.directory');
+        const start = document.getElementById('start');
+        const brand = document.querySelector('.brand');
+        function showDirectory(entered, animate) {
+            splash.hidden = entered;
+            directory.hidden = !entered;
+            directory.classList.toggle('entering', entered && animate);
+            if (animate) {
+                window.scrollTo(0, 0);
+                (entered ? brand : start).focus({ preventScroll: true });
+            }
+        }
+        let started = false;
+        try { started = sessionStorage.getItem('snHomeStarted') === '1'; } catch {}
+        showDirectory(started, false);
+        start.addEventListener('click', () => {
+            try { sessionStorage.setItem('snHomeStarted', '1'); } catch {}
+            showDirectory(true, true);
+        });
+        brand.addEventListener('click', () => showDirectory(false, true));
+        document.getElementById('today').textContent = new Date().toLocaleDateString('th-TH', {
+            weekday:'long', day:'numeric', month:'short', year:'numeric', timeZone:'Asia/Bangkok'
+        });
         const PENDING_API_URL = "https://script.google.com/macros/s/AKfycbyLFO7dgjgdeDY5ETh7B_mV-bJG8T_tHnw-a41sOTfw9EKCoknUv2MJ2CP9yVJtL9CbfA/exec"; 
 
         async function checkPendingSlips() {
@@ -146,6 +259,9 @@
                 if (result.status === "success" && typeof result.pending === "number") {
                     const pendingCount = result.pending;
                     const badge = document.getElementById("slipBadge");
+                    const menuBadge = document.getElementById('menuSlipCount');
+                    menuBadge.textContent = pendingCount;
+                    menuBadge.style.display = pendingCount > 0 ? 'block' : 'none';
                     if (pendingCount > 0) {
                         badge.innerText = pendingCount;
                         badge.style.display = "block";
