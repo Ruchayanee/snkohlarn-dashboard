@@ -859,6 +859,15 @@
             if (alertItems.length > 0) { alertBox.classList.remove('hidden'); alertText.innerText = "สั่งซื้อเพิ่ม: " + alertItems.join(', '); } else { alertBox.classList.add('hidden'); }
         }
 
+        function roomNumbers(value) {
+            const out = [];
+            (String(value == null ? '' : value).match(/\d+/g) || []).forEach(n => {
+                const room = Number(n);
+                if (room >= 1 && room <= 10 && !out.includes(room)) out.push(room);
+            });
+            return out;
+        }
+
         function extractAmount(text, keywords) {
             if (!text) return 0;
             const str = text.toString();
@@ -930,8 +939,10 @@
                 allDataByMonth[monthStr].expenseBreakdown.tips += tips;
                 allDataByMonth[monthStr].expenseBreakdown.other += otherExpense;
                 expenseHistoryEntries.push(...extractExpenseHistoryEntries(noteStr, formattedDate, row));
-                let room = parseInt(roomStr);
-                if (!isNaN(room) && !allDataByMonth[monthStr].dailyData[formattedDate].rooms.includes(room)) allDataByMonth[monthStr].dailyData[formattedDate].rooms.push(room);
+                // ช่องเดียวมีหลายห้องได้ (เช่น "1, 2") → นับทุกห้อง ; ต้องตรงกับ roomNumbers_ ใน apps-script-management-ai.gs
+                roomNumbers(roomStr).forEach(room => {
+                    if (!allDataByMonth[monthStr].dailyData[formattedDate].rooms.includes(room)) allDataByMonth[monthStr].dailyData[formattedDate].rooms.push(room);
+                });
             });
             setupMonthSelector(preferredMonth);
             renderExpenseHistory();

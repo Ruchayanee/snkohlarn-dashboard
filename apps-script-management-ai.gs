@@ -171,16 +171,17 @@ function buildBusinessContext_() {
     item.tips += tips;
     item.laborAndTips += labor + tips;
     item.otherExpenses += extractAmount_(note, ['ค่าน้ำ', 'ซักผ้า', 'ซ่อมบำรุง', 'ของใช้']);
-    // นับห้อง-คืนแบบเดียวกับ dashboard.html (countRoomNights): เลขห้องเป็นตัวเลข และห้องเดียวกันวันเดียวกันนับครั้งเดียว
+    // นับห้อง-คืนแบบเดียวกับ dashboard.html (roomNumbers + countRoomNights): ห้องเดียวกันวันเดียวกันนับครั้งเดียว
     // (แถวค่าใช้จ่ายที่ไม่มีเลขห้อง หรือแถวซ้ำของห้องเดิม จะไม่ถูกนับเป็นห้องพัก)
-    const room = parseInt(String(row[idx['เลขห้อง']] || '').trim(), 10);
+    // ช่องเดียวมีหลายห้องได้ (เช่น "1, 2") → นับทุกเลขห้อง 1–ROOM_COUNT
     const day = Utilities.formatDate(date, 'Asia/Bangkok', 'yyyy-MM-dd');
-    if (!isNaN(room) && !item.roomDays[day + '|' + room]) {
+    roomNumbers_(row[idx['เลขห้อง']]).forEach(function(room) {
+      if (item.roomDays[day + '|' + room]) return;
       item.roomDays[day + '|' + room] = true;
       item.roomNights++;
       item.occupiedDates[day] = true;
       recentRooms[room] = (recentRooms[room] || 0) + 1;
-    }
+    });
   });
 
   Object.keys(monthly).forEach(function(key) {
@@ -188,11 +189,9 @@ function buildBusinessContext_() {
     const parts = key.split('-');
     const daysInMonth = new Date(Number(parts[0]), Number(parts[1]), 0).getDate();
     item.totalExpenses = item.electricity + item.laborAndTips + item.otherExpenses;
-    item.controlExpenseTotal = item.totalExpenses; // ชื่อเดิม เก็บไว้ให้เข้ากันได้
     item.profitAfterAllExpenses = round2_(item.income - item.totalExpenses);
     // ฐานส่วนแบ่ง 30/70 ตามสูตรเดิมของ Dashboard (ไม่หัก otherExpenses) — ไม่ใช่กำไรจริง
     item.shareBase = round2_(item.income - item.electricity - item.laborAndTips);
-    item.netBeforeShare = item.shareBase; // ชื่อเดิม
     item.share30Percent = round2_(item.shareBase * 0.3);
     item.share70Percent = round2_(item.shareBase * 0.7);
     item.occupancyRatePercent = round2_(daysInMonth ? item.roomNights / (daysInMonth * ROOM_COUNT) * 100 : 0);
@@ -208,7 +207,7 @@ function buildBusinessContext_() {
     latestMonthComparison: buildLatestMonthComparison_(monthly, now),
     electricityEstimate: buildElectricityEstimate_(monthly, now),
     roomNightPopularityLast365Days: recentRooms,
-    holidayPlanning: holidayPlanning_(now),
+    holidayPlanning: holidayPlanning_(now, readHolidays_()),
     note: 'ข้อมูลนี้ไม่มีชื่อ เบอร์โทร LINE หรือข้อมูลส่วนตัวลูกค้า'
   };
 }
@@ -279,7 +278,7 @@ function buildElectricityEstimate_(monthly, now) {
 
 // ปฏิทินวันหยุด (วันที่หยุดจริง รวมวันหยุดชดเชย) — confirmed:false = ยังรอประกาศ/แหล่งข้อมูลไม่ตรงกัน
 // ปี 2570 (2027): ตามปฏิทินที่สื่อเผยแพร่ (infoquest / sanook อ้าง ธปท. ประกาศ 27 ส.ค. 2569) — ตรวจกับประกาศทางการอีกครั้ง
-// เพิ่มปีถัดไป: เติมรายการใน THAI_HOLIDAYS_ แล้วแก้ HOLIDAY_CALENDAR_UNTIL_
+// ปีถัดไป: เพิ่มแถวในแท็บ "วันหยุด" ของสเปรดชีต (ดู readHolidays_) ไม่ต้องแก้โค้ด
 const HOLIDAY_CALENDAR_UNTIL_ = '2027-12-31';
 const THAI_HOLIDAYS_ = {
   '2026-06-03': ['วันเฉลิมพระชนมพรรษาสมเด็จพระนางเจ้าฯ พระบรมราชินี', true],
@@ -318,18 +317,70 @@ const THAI_HOLIDAYS_ = {
 };
 const HOLIDAY_PENDING_ = { '2027-05': 'วันพืชมงคล ปี 2570 ยังรอประกาศวันที่ (หยุดเฉพาะราชการ)' };
 
+// แท็บ "วันหยุด" ในสเปรดชีตบัญชี: วันที่ (yyyy-mm-dd) | ชื่อวันหยุด | ยืนยันแล้ว (TRUE/FALSE)
+// ปีใหม่: เพิ่มแถวในแท็บนี้ ไม่ต้องแก้โค้ด — ปฏิทินครอบคลุมถึง 31 ธ.ค. ของปีล่าสุดที่มีในแท็บ
+// ไม่มีแท็บ/อ่านไม่ได้ → ใช้รายการในโค้ด (THAI_HOLIDAYS_) ; สร้างแท็บพร้อมข้อมูลตั้งต้น: setupHolidaySheet()
+const HOLIDAY_SHEET_ = 'วันหยุด';
+
+function readHolidays_() {
+  const list = {};
+  Object.keys(THAI_HOLIDAYS_).forEach(function(date) { list[date] = THAI_HOLIDAYS_[date]; });
+  let until = HOLIDAY_CALENDAR_UNTIL_;
+  try {
+    const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(HOLIDAY_SHEET_);
+    if (sheet && sheet.getLastRow() >= 2) {
+      sheet.getRange(2, 1, sheet.getLastRow() - 1, 3).getDisplayValues().forEach(function(r) {
+        const date = holidayDateKey_(r[0]);
+        const name = String(r[1] || '').trim();
+        if (!date || !name) return;
+        list[date] = [name, !/^(false|no|ไม่|n)$/i.test(String(r[2] || '').trim())];
+        const yearEnd = date.slice(0, 4) + '-12-31';
+        if (yearEnd > until) until = yearEnd;
+      });
+    }
+  } catch (error) {}
+  return { list: list, until: until };
+}
+
+function holidayDateKey_(value) {
+  const text = String(value || '').trim();
+  let m = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (m) return m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2);
+  m = text.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (m) {
+    const year = Number(m[3]) > 2400 ? Number(m[3]) - 543 : Number(m[3]);
+    return year + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+  }
+  return '';
+}
+
+// รันครั้งเดียวจากหน้าแก้ไขสคริปต์: สร้างแท็บ "วันหยุด" และใส่วันหยุดตั้งต้น (ไม่ทับแถวที่มีอยู่แล้ว)
+function setupHolidaySheet() {
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const sheet = ss.getSheetByName(HOLIDAY_SHEET_) || ss.insertSheet(HOLIDAY_SHEET_);
+  if (sheet.getLastRow() === 0) sheet.appendRow(['วันที่ (ปปปป-ดด-วว ค.ศ.)', 'ชื่อวันหยุด', 'ยืนยันแล้ว (TRUE/FALSE)']);
+  const have = {};
+  if (sheet.getLastRow() >= 2) sheet.getRange(2, 1, sheet.getLastRow() - 1, 1).getDisplayValues().forEach(function(r) { const k = holidayDateKey_(r[0]); if (k) have[k] = true; });
+  const rows = Object.keys(THAI_HOLIDAYS_).sort().filter(function(d) { return !have[d]; })
+    .map(function(d) { return ["'" + d, THAI_HOLIDAYS_[d][0], THAI_HOLIDAYS_[d][1] ? 'TRUE' : 'FALSE']; });
+  if (rows.length) sheet.getRange(sheet.getLastRow() + 1, 1, rows.length, 3).setValues(rows);
+  sheet.setFrozenRows(1);
+  Logger.log('แท็บ "' + HOLIDAY_SHEET_ + '": เพิ่ม ' + rows.length + ' แถว (รวม ' + (sheet.getLastRow() - 1) + ' แถว)');
+}
+
 // วันหยุดของเดือนนี้และอีก 2 เดือนข้างหน้า ; เดือนที่เลยปฏิทิน → no_calendar_data (ไม่ใช่ "ไม่มีวันหยุด")
-function holidayPlanning_(now) {
+function holidayPlanning_(now, calendar) {
+  const cal = calendar || { list: THAI_HOLIDAYS_, until: HOLIDAY_CALENDAR_UNTIL_ };
   const months = [];
   for (let i = 0; i < 3; i++) {
     const target = new Date(now.getFullYear(), now.getMonth() + i, 1);
     const month = Utilities.formatDate(target, 'Asia/Bangkok', 'yyyy-MM');
-    const covered = month + '-01' <= HOLIDAY_CALENDAR_UNTIL_;
+    const covered = month + '-01' <= cal.until;
     const holidays = [];
-    Object.keys(THAI_HOLIDAYS_).sort().forEach(function(date) {
+    Object.keys(cal.list).sort().forEach(function(date) {
       if (date.indexOf(month + '-') !== 0) return;
       const d = new Date(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10)));
-      holidays.push({ date: date, weekday: ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'][d.getDay()], name: THAI_HOLIDAYS_[date][0], confirmed: THAI_HOLIDAYS_[date][1] });
+      holidays.push({ date: date, weekday: ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'][d.getDay()], name: cal.list[date][0], confirmed: cal.list[date][1] });
     });
     months.push({
       month: month,
@@ -338,7 +389,17 @@ function holidayPlanning_(now) {
       pending: HOLIDAY_PENDING_[month] || ''
     });
   }
-  return { calendarCoversUntil: HOLIDAY_CALENDAR_UNTIL_, months: months };
+  return { calendarCoversUntil: cal.until, source: 'แท็บ "' + HOLIDAY_SHEET_ + '" + รายการตั้งต้นในโค้ด', months: months };
+}
+
+// เลขห้องทุกตัวในช่อง (เช่น "1, 2" → [1, 2]) เฉพาะ 1–ROOM_COUNT ไม่ซ้ำ — ต้องตรงกับ roomNumbers() ใน dashboard.html
+function roomNumbers_(value) {
+  const out = [];
+  (String(value == null ? '' : value).match(/\d+/g) || []).forEach(function(n) {
+    const room = Number(n);
+    if (room >= 1 && room <= ROOM_COUNT && out.indexOf(room) < 0) out.push(room);
+  });
+  return out;
 }
 
 function round2_(value) {
