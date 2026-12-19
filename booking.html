@@ -76,7 +76,23 @@
         .cal-cell { height: 34px; }
         .cal-cell.free { cursor: pointer; }
         .cal-cell.free:hover { background: #edf5f1; }
-        .cal-cell.booked { background: #253448; }
+        .cal-cell.booked { background: #253448; cursor: pointer; }
+        .cal-cell.booked:hover { background: #33496a; }
+        .cal-pop-bg { position: fixed; inset: 0; background: rgba(20,28,40,.45); display: flex; align-items: flex-end; justify-content: center; z-index: 50; }
+        .cal-pop { background: #fff; width: 100%; max-width: 480px; border-radius: 20px 20px 0 0; padding: 20px 20px 26px; box-shadow: 0 -8px 30px rgba(0,0,0,.18); max-height: 85vh; overflow: auto; animation: calUp .18s ease-out; }
+        @media (min-width: 600px) { .cal-pop-bg { align-items: center; } .cal-pop { border-radius: 20px; } }
+        @keyframes calUp { from { transform: translateY(30px); opacity: .4; } to { transform: none; opacity: 1; } }
+        .cal-pop .pop-head { display: flex; align-items: flex-start; gap: 10px; }
+        .cal-pop .pop-head h3 { margin: 0 !important; flex: 1; font-size: 20px; }
+        .cal-pop .pop-x { border: 0; background: #f1f3f5; border-radius: 50%; width: 34px; height: 34px; font-size: 18px; cursor: pointer; color: #4b5563; }
+        .cal-pop .pop-sub { color: var(--muted); font-size: 14px; margin: 4px 0 14px; }
+        .cal-pop .pop-row { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid #f0f1f3; font-size: 15px; }
+        .cal-pop .pop-row span:first-child { color: var(--muted); }
+        .cal-pop .pop-paid { color: var(--accent-green); font-weight: 600; } .cal-pop .pop-unpaid { color: var(--orange); font-weight: 600; }
+        .cal-pop .pop-actions { display: grid; gap: 10px; margin-top: 18px; }
+        .cal-pop .pop-btn { display: block; text-align: center; padding: 14px; border-radius: 14px; font-size: 16px; font-weight: 600; border: 0; cursor: pointer; text-decoration: none; }
+        .cal-pop .pop-btn.main { background: var(--navy); color: #fff; } .cal-pop .pop-btn.green { background: var(--accent-green); color: #fff; }
+        .cal-pop .pop-btn.soft { background: #f1f3f5; color: var(--navy); }
         .cal-cell.past { opacity: .35; cursor: default; }
         .cal-table .today { box-shadow: inset 0 0 0 2px #c87528; }
         .cal-table tfoot td { background: #f8f9fa; font-weight: 600; padding: 6px 0; color: #2e8066; }
@@ -227,7 +243,7 @@
             <h2 id="calTitle">ปฏิทินห้อง</h2>
             <button class="cal-nav" onclick="shiftCalendarMonth(1)" aria-label="เดือนถัดไป">▶</button>
         </div>
-        <div class="cal-legend"><span><i style="background:#253448"></i>มีคนพัก</span><span><i style="background:#fff;border:1px solid #d8dde5"></i>ว่าง (แตะเพื่อจอง)</span><span><i style="box-shadow:inset 0 0 0 2px #c87528"></i>วันนี้</span></div>
+        <div class="cal-legend"><span><i style="background:#253448"></i>มีคนพัก (แตะดูการจอง)</span><span><i style="background:#fff;border:1px solid #d8dde5"></i>ว่าง (แตะเพื่อจอง / Walk-in)</span><span><i style="box-shadow:inset 0 0 0 2px #c87528"></i>วันนี้</span></div>
         <div id="calStatus" class="cal-note">⏳ กำลังโหลดห้องว่าง...</div>
         <div class="cal-wrap"><table class="cal-table" id="calTable"></table></div>
         <div class="cal-note">ตัวเลขแถวล่าง = จำนวนห้องที่ยังว่างในคืนนั้น (จาก 10 ห้อง) · <a href="#" onclick="loadCalendar(true); return false;">โหลดใหม่</a></div>
@@ -757,6 +773,7 @@ async function loadCalendar(force){
     if(!calMonth){ const t=new Date(); calMonth=new Date(t.getFullYear(), t.getMonth(), 1); }
     const status = document.getElementById('calStatus');
     if(calBooked && !force){ renderCalendar(); return; }
+    Object.keys(calDayCache).forEach(k => delete calDayCache[k]);
     status.style.display='block'; status.textContent='⏳ กำลังโหลดห้องว่าง...';
     try{
         const r = await fetch(`${BACKEND_URL}?action=getBookedRoomsDict&cin=${ymd(calMonth.getFullYear(),calMonth.getMonth(),1)}&cout=${ymd(calMonth.getFullYear(),calMonth.getMonth()+1,1)}`);
@@ -783,8 +800,8 @@ function renderCalendar(){
         for(let d=1; d<=days; d++){
             const k=ymd(y,m,d); const booked=(calBooked[k]||[]).includes(room); const past=k<todayKey;
             const cls=['cal-cell', booked?'booked':'free', past?'past':'', k===todayKey?'today':''].join(' ');
-            const act=(!booked&&!past)?` onclick="startBookingFromCalendar('${k}','${room}')"`:'';
-            body+=`<td class="${cls}" title="ห้อง ${room} · ${d} ${TH_MONTHS[m]}${booked?' · มีคนพัก':past?'':' · ว่าง แตะเพื่อจอง'}"${act}></td>`;
+            const act=booked?` onclick="showCalBooking('${k}','${room}')"`:(!past?` onclick="showCalFree('${k}','${room}')"`:'');
+            body+=`<td class="${cls}" title="ห้อง ${room} · ${d} ${TH_MONTHS[m]}${booked?' · มีคนพัก แตะดูรายละเอียด':past?'':' · ว่าง แตะเพื่อจอง'}"${act}></td>`;
         }
         body+='</tr>';
     });
@@ -795,15 +812,59 @@ function renderCalendar(){
     const wrap=table.parentElement; const tCell=table.querySelector('thead th.today');
     if(tCell) wrap.scrollLeft = Math.max(0, tCell.offsetLeft-120);
 }
-function startBookingFromCalendar(dateKey, room){
+// แตะช่องในปฏิทิน: ห้องมีคนพัก → กล่องรายละเอียดการจอง (ต้องใช้ PIN แอดมิน, ไม่แสดงเบอร์โทร) ; ห้องว่าง → ทางลัดจอง Walk-in / ออนไลน์
+const calDayCache = {};
+let calPopSeq = 0; // แตะช่องใหม่/ปิดกล่องระหว่างโหลด → ผลของช่องเก่าไม่เด้งทับ
+const TH_MON_SHORT = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+function thaiShortDate(k){ const d=new Date(k+'T00:00:00'); return `${TH_DOW[d.getDay()]}. ${d.getDate()} ${TH_MON_SHORT[d.getMonth()]} ${d.getFullYear()+543}`; }
+function closeCalPop(){ calPopSeq++; const el=document.getElementById('calPop'); if(el) el.remove(); }
+function openCalPop(html){ const el=document.getElementById('calPop'); if(el) el.remove(); const bg=document.createElement('div'); bg.className='cal-pop-bg'; bg.id='calPop'; bg.onclick=e=>{ if(e.target===bg) closeCalPop(); }; bg.innerHTML=`<div class="cal-pop" role="dialog" aria-modal="true">${html}</div>`; document.body.appendChild(bg); }
+function calPopHead(title, sub){ return `<div class="pop-head"><h3>${title}</h3><button class="pop-x" onclick="closeCalPop()" aria-label="ปิด">✕</button></div><div class="pop-sub">${sub}</div>`; }
+async function showCalBooking(dateKey, room){
+    const seq = ++calPopSeq;
+    openCalPop(calPopHead(`ห้อง ${escapeHtml(room)} · มีคนพัก`, thaiShortDate(dateKey)) + '<p>⏳ กำลังโหลดรายละเอียด...</p>');
+    let day = calDayCache[dateKey];
+    if (!day) {
+        let res;
+        try { res = await callWithAdminPin('getPaymentDay', { date: dateKey }); } catch (e) { res = { status: 'error', message: e.message }; }
+        if (seq !== calPopSeq) return;
+        if (isBackendError(res)) { openCalPop(calPopHead(`ห้อง ${escapeHtml(room)}`, thaiShortDate(dateKey)) + `<p style="color:var(--danger)">⚠️ ${escapeHtml((res && res.message) || 'โหลดรายละเอียดไม่สำเร็จ')}</p>`); return; }
+        day = calDayCache[dateKey] = res;
+    }
+    const night = (day.rooms || {})[room];
+    const bill = night && (day.bills || []).find(b => String(b.groupKey) === String(night.groupKey));
+    if (!bill) { openCalPop(calPopHead(`ห้อง ${escapeHtml(room)}`, thaiShortDate(dateKey)) + '<p>ไม่พบบิลของห้องนี้ (ข้อมูลอาจเปลี่ยนแล้ว) — แตะ "โหลดใหม่" ใต้ปฏิทิน</p>'); return; }
+    const nights = Math.round((new Date(bill.checkOut+'T00:00:00') - new Date(bill.checkIn+'T00:00:00')) / 86400000);
+    const fmt = n => Number(n || 0).toLocaleString('th-TH');
+    const rows = (bill.payRooms || []).map(r => `<div class="pop-row"><span>ห้อง ${escapeHtml(r.room)} · ${r.nights} คืน · ${fmt(r.amount)} บาท</span><span class="${r.method ? 'pop-paid' : 'pop-unpaid'}">${r.method ? '✓ ' + escapeHtml(r.method) : '⏳ ยังไม่ชำระ'}</span></div>`).join('');
+    const unpaid = (bill.payRooms || []).some(r => !r.method);
+    openCalPop(calPopHead(escapeHtml(bill.name || '(ไม่มีชื่อ)'), `${bill.walkin ? '🚶 Walk-in' : '📱 จองออนไลน์' + (bill.lineName ? ' · LINE: ' + escapeHtml(bill.lineName) : '')}`)
+        + `<div class="pop-row"><span>เข้าพัก</span><b>${thaiShortDate(bill.checkIn)}</b></div>`
+        + `<div class="pop-row"><span>เช็คเอาท์</span><b>${thaiShortDate(bill.checkOut)} · ${nights} คืน</b></div>`
+        + `<div class="pop-row"><span>ห้องคืนนี้</span><b>${(bill.roomsTonight || []).map(escapeHtml).join(', ')}</b></div>`
+        + `<div class="pop-row"><span>ยอดค่าห้อง</span><b>${fmt(bill.total)} บาท</b></div>`
+        + rows
+        + `<div class="pop-actions"><a class="pop-btn ${unpaid ? 'green' : 'soft'}" href="payment.html?date=${encodeURIComponent(dateKey)}&bill=${encodeURIComponent(bill.groupKey)}">💰 ${unpaid ? 'รับเงิน' : 'ดูการชำระ / ย้ายห้อง'}</a>`
+        + `<button class="pop-btn main" onclick="closeCalPop(); openBookingFromSlip('${String(bill.groupKey).replace(/\D/g, '')}')">✏️ แก้ไขการจอง</button></div>`);
+}
+function showCalFree(dateKey, room){
+    calPopSeq++;
+    openCalPop(calPopHead(`ห้อง ${escapeHtml(room)} · ว่าง`, `${thaiShortDate(dateKey)} · ${escapeHtml(ROOM_DATA[roomTypeOf(room)].name)}`)
+        + `<div class="pop-actions"><button class="pop-btn green" onclick="closeCalPop(); startBookingFromCalendar('${dateKey}','${room}','walkin')">🚶 ลูกค้า Walk-in เข้าพักเลย</button>`
+        + `<button class="pop-btn main" onclick="closeCalPop(); startBookingFromCalendar('${dateKey}','${room}','online')">📱 จองออนไลน์ (ส่งการ์ด LINE)</button>`
+        + `<button class="pop-btn soft" onclick="closeCalPop()">ปิด</button></div>`);
+}
+function startBookingFromCalendar(dateKey, room, channel){
     switchMode('booking'); switchType('single');
+    if (channel) { document.getElementById('bookingChannel').value = channel; toggleWalkinMode(); }
     const next=new Date(dateKey+'T00:00:00'); next.setDate(next.getDate()+1);
     document.getElementById('checkIn').value=dateKey;
     document.getElementById('checkOut').value=ymd(next.getFullYear(),next.getMonth(),next.getDate());
     const sel=document.querySelector('#roomRowsContainer .mainRoomType');
     if(sel){ sel.value=roomTypeOf(room); handleRoomTypeChange(sel); const cb=sel.closest('.room-row').querySelector(`.room-cb[value="${room}"]`); if(cb&&!cb.disabled&&!cb.checked) cb.click(); }
     updateNightCount(); fetchBookedRooms();
-    document.getElementById('checkIn').scrollIntoView({behavior:'smooth', block:'center'});
+    const focusEl = channel === 'walkin' ? document.getElementById('custName') : document.getElementById('checkIn');
+    focusEl.scrollIntoView({behavior:'smooth', block:'center'}); if (channel === 'walkin' && focusEl.focus) setTimeout(() => focusEl.focus(), 350);
 }
 </script>
 </body>
