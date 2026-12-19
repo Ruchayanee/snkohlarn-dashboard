@@ -2,6 +2,7 @@ const SPREADSHEET_ID = '1m8OQ3gfmJlRvRG1ikXJmz0KFsqH79HmUK3__SmMLKdA';
 const FINANCE_SHEET = 'การตอบแบบฟอร์ม 4';
 const DEFAULT_MODEL = 'gemini-2.5-flash-lite';
 const DASHBOARD_ORIGIN = 'https://ruchayanee.github.io';
+const ROOM_COUNT = 10; // ต้องตรงกับ dashboard.html (อัตราเข้าพัก = ห้อง-คืน / (วันในเดือน × 10))
 
 function doGet(e) {
   if (e && e.parameter && e.parameter.bridge === '1') {
@@ -15,13 +16,21 @@ function doGet(e) {
 function doPost(e) {
   try {
     const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
-    if (body.action === 'askManagementAI') return json_(askManagementAI_(body));
-    if (body.action === 'checkExpenseConnection') return json_(checkExpenseConnection_(body));
-    if (body.action === 'addExpense') return json_(addExpense_(body));
-    return json_({ status: 'error', message: 'Unknown action' });
+    return json_(dispatchRequest_(body));
   } catch (error) {
     return json_({ status: 'error', message: error.message });
   }
+}
+
+function handleBridgeRequest(payload) {
+  return dispatchRequest_(payload || {});
+}
+
+function dispatchRequest_(body) {
+  if (body.action === 'askManagementAI') return askManagementAI_(body);
+  if (body.action === 'checkExpenseConnection') return checkExpenseConnection_(body);
+  if (body.action === 'addExpense') return addExpense_(body);
+  return { status: 'error', message: 'Unknown action' };
 }
 
 function askManagementAI(body) {
@@ -108,7 +117,10 @@ function askManagementAI_(body) {
     'คุณคือผู้ช่วยบริหารของรีสอร์ต SN Koh Larn ตอบภาษาไทย กระชับ และใช้ตัวเลขจากข้อมูลที่ได้รับเท่านั้น',
     'ห้ามแต่งข้อมูล ห้ามเปิดเผยข้อมูลส่วนตัวลูกค้า หากข้อมูลไม่พอให้บอกตรงๆ',
     'เมื่อวิเคราะห์ค่าไฟที่บิลยังไม่มา ให้ใช้ electricityEstimate และระบุว่าเป็นประมาณการจากค่าไฟต่อคืนห้องพักของเดือนก่อน ไม่ใช่ยอดบิลจริง',
-    'เมื่อวิเคราะห์ค่าใช้จ่าย ให้แยกดู electricity, labor, tips, otherExpenses และ controlExpenseTotal ก่อนสรุปภาพรวม',
+    'เมื่อวิเคราะห์ค่าใช้จ่าย ให้แยกดู electricity, labor, tips, otherExpenses และ totalExpenses ก่อนสรุปภาพรวม',
+    'กำไรจริงของรีสอร์ตคือ profitAfterAllExpenses (หักค่าใช้จ่ายทุกหมวด รวม otherExpenses) ส่วน shareBase คือฐานคำนวณส่วนแบ่ง 30/70 ตามสูตรเดิม (รายได้ − ค่าไฟ − คนงาน − ทิป) ห้ามเรียก shareBase ว่ากำไร',
+    'จำนวนห้อง-คืนและอัตราเข้าพักให้ใช้ roomNights และ occupancyRatePercent (นับแบบเดียวกับ Dashboard: ห้องเดียวกันวันเดียวกันนับครั้งเดียว ห้องทั้งหมด roomCount ห้อง)',
+    'วันหยุดให้ดู holidayPlanning: ถ้าเดือนไหน status เป็น no_calendar_data แปลว่าระบบยังไม่มีข้อมูลวันหยุดของเดือนนั้น ห้ามสรุปว่าไม่มีวันหยุด ; วันหยุดที่ confirmed เป็น false ให้บอกว่ารอยืนยันจากประกาศทางการ',
     'เมื่อวิเคราะห์แนวโน้มเดือนนี้เทียบเดือนก่อน ให้ใช้ latestMonthComparison เป็นหลัก',
     'คำแนะนำราคาต้องระบุว่าเป็นข้อเสนอเพื่อให้ผู้บริหารอนุมัติ ไม่ใช่การเปลี่ยนราคาอัตโนมัติ',
     'วันนี้: ' + Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd'),
@@ -148,7 +160,7 @@ function buildBusinessContext_() {
     if (!date || date < from) return;
     const key = Utilities.formatDate(date, 'Asia/Bangkok', 'yyyy-MM');
     const item = monthly[key] || (monthly[key] = {
-      income: 0, electricity: 0, labor: 0, tips: 0, laborAndTips: 0, otherExpenses: 0, roomNights: 0, occupiedDates: {}
+      income: 0, electricity: 0, labor: 0, tips: 0, laborAndTips: 0, otherExpenses: 0, roomNights: 0, occupiedDates: {}, roomDays: {}
     });
     const note = row[idx['หมายเหตุ']];
     const labor = extractAmount_(note, ['คนงาน']);
@@ -159,9 +171,12 @@ function buildBusinessContext_() {
     item.tips += tips;
     item.laborAndTips += labor + tips;
     item.otherExpenses += extractAmount_(note, ['ค่าน้ำ', 'ซักผ้า', 'ซ่อมบำรุง', 'ของใช้']);
-    const room = String(row[idx['เลขห้อง']] || '').trim();
+    // นับห้อง-คืนแบบเดียวกับ dashboard.html (countRoomNights): เลขห้องเป็นตัวเลข และห้องเดียวกันวันเดียวกันนับครั้งเดียว
+    // (แถวค่าใช้จ่ายที่ไม่มีเลขห้อง หรือแถวซ้ำของห้องเดิม จะไม่ถูกนับเป็นห้องพัก)
+    const room = parseInt(String(row[idx['เลขห้อง']] || '').trim(), 10);
     const day = Utilities.formatDate(date, 'Asia/Bangkok', 'yyyy-MM-dd');
-    if (room) {
+    if (!isNaN(room) && !item.roomDays[day + '|' + room]) {
+      item.roomDays[day + '|' + room] = true;
       item.roomNights++;
       item.occupiedDates[day] = true;
       recentRooms[room] = (recentRooms[room] || 0) + 1;
@@ -170,21 +185,30 @@ function buildBusinessContext_() {
 
   Object.keys(monthly).forEach(function(key) {
     const item = monthly[key];
-    item.netBeforeShare = item.income - item.electricity - item.laborAndTips;
-    item.controlExpenseTotal = item.electricity + item.laborAndTips + item.otherExpenses;
-    item.share30Percent = Math.round(item.netBeforeShare * 0.3 * 100) / 100;
+    const parts = key.split('-');
+    const daysInMonth = new Date(Number(parts[0]), Number(parts[1]), 0).getDate();
+    item.totalExpenses = item.electricity + item.laborAndTips + item.otherExpenses;
+    item.controlExpenseTotal = item.totalExpenses; // ชื่อเดิม เก็บไว้ให้เข้ากันได้
+    item.profitAfterAllExpenses = round2_(item.income - item.totalExpenses);
+    // ฐานส่วนแบ่ง 30/70 ตามสูตรเดิมของ Dashboard (ไม่หัก otherExpenses) — ไม่ใช่กำไรจริง
+    item.shareBase = round2_(item.income - item.electricity - item.laborAndTips);
+    item.netBeforeShare = item.shareBase; // ชื่อเดิม
+    item.share30Percent = round2_(item.shareBase * 0.3);
+    item.share70Percent = round2_(item.shareBase * 0.7);
+    item.occupancyRatePercent = round2_(daysInMonth ? item.roomNights / (daysInMonth * ROOM_COUNT) * 100 : 0);
     item.occupiedDayCount = Object.keys(item.occupiedDates).length;
     delete item.occupiedDates;
+    delete item.roomDays;
   });
   return {
     updatedAt: Utilities.formatDate(now, 'Asia/Bangkok', 'yyyy-MM-dd HH:mm:ss'),
-    roomCount: 10,
+    roomCount: ROOM_COUNT,
     roomBaseRates: { Standard: 1900, Family: 2900, DeluxeTwinBed: 2900, Jacuzzi: 3500 },
     monthly: monthly,
     latestMonthComparison: buildLatestMonthComparison_(monthly, now),
     electricityEstimate: buildElectricityEstimate_(monthly, now),
     roomNightPopularityLast365Days: recentRooms,
-    nextMonthPlanning: nextMonthPlanning_(now),
+    holidayPlanning: holidayPlanning_(now),
     note: 'ข้อมูลนี้ไม่มีชื่อ เบอร์โทร LINE หรือข้อมูลส่วนตัวลูกค้า'
   };
 }
@@ -202,6 +226,8 @@ function buildLatestMonthComparison_(monthly, now) {
     electricity: compareMetric_(current.electricity, previous.electricity, 'down'),
     laborAndTips: compareMetric_(current.laborAndTips, previous.laborAndTips, 'down'),
     otherExpenses: compareMetric_(current.otherExpenses, previous.otherExpenses, 'down'),
+    totalExpenses: compareMetric_(current.totalExpenses, previous.totalExpenses, 'down'),
+    profitAfterAllExpenses: compareMetric_(current.profitAfterAllExpenses, previous.profitAfterAllExpenses, 'up'),
     roomNights: compareMetric_(current.roomNights, previous.roomNights, 'up')
   };
 }
@@ -251,26 +277,72 @@ function buildElectricityEstimate_(monthly, now) {
   };
 }
 
-function nextMonthPlanning_(now) {
-  const holidays = {
-    '2026-06-03': 'วันเฉลิมพระชนมพรรษาสมเด็จพระนางเจ้าฯ พระบรมราชินี',
-    '2026-07-28': 'วันเฉลิมพระชนมพรรษาพระบาทสมเด็จพระเจ้าอยู่หัว',
-    '2026-07-29': 'วันอาสาฬหบูชา',
-    '2026-07-30': 'วันเข้าพรรษา',
-    '2026-08-12': 'วันแม่แห่งชาติ',
-    '2026-10-13': 'วันนวมินทรมหาราช',
-    '2026-10-23': 'วันปิยมหาราช',
-    '2026-12-05': 'วันพ่อแห่งชาติ',
-    '2026-12-10': 'วันรัฐธรรมนูญ',
-    '2026-12-31': 'วันสิ้นปี'
-  };
-  const target = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-  const month = Utilities.formatDate(target, 'Asia/Bangkok', 'yyyy-MM');
-  const result = {};
-  Object.keys(holidays).forEach(function(date) {
-    if (date.indexOf(month + '-') === 0) result[date] = holidays[date];
-  });
-  return { month: month, thaiHolidays: result };
+// ปฏิทินวันหยุด (วันที่หยุดจริง รวมวันหยุดชดเชย) — confirmed:false = ยังรอประกาศ/แหล่งข้อมูลไม่ตรงกัน
+// ปี 2570 (2027): ตามปฏิทินที่สื่อเผยแพร่ (infoquest / sanook อ้าง ธปท. ประกาศ 27 ส.ค. 2569) — ตรวจกับประกาศทางการอีกครั้ง
+// เพิ่มปีถัดไป: เติมรายการใน THAI_HOLIDAYS_ แล้วแก้ HOLIDAY_CALENDAR_UNTIL_
+const HOLIDAY_CALENDAR_UNTIL_ = '2027-12-31';
+const THAI_HOLIDAYS_ = {
+  '2026-06-03': ['วันเฉลิมพระชนมพรรษาสมเด็จพระนางเจ้าฯ พระบรมราชินี', true],
+  '2026-07-28': ['วันเฉลิมพระชนมพรรษาพระบาทสมเด็จพระเจ้าอยู่หัว', true],
+  '2026-07-29': ['วันอาสาฬหบูชา', true],
+  '2026-07-30': ['วันเข้าพรรษา', true],
+  '2026-08-12': ['วันแม่แห่งชาติ', true],
+  '2026-10-13': ['วันนวมินทรมหาราช', true],
+  '2026-10-23': ['วันปิยมหาราช', true],
+  '2026-12-05': ['วันพ่อแห่งชาติ', true],
+  '2026-12-10': ['วันรัฐธรรมนูญ', true],
+  '2026-12-31': ['วันสิ้นปี', true],
+  '2027-01-01': ['วันขึ้นปีใหม่', true],
+  '2027-02-21': ['วันมาฆบูชา (วันอาทิตย์)', true],
+  '2027-02-22': ['วันหยุดชดเชยวันมาฆบูชา', true],
+  '2027-04-06': ['วันจักรี', true],
+  '2027-04-13': ['วันสงกรานต์', true],
+  '2027-04-14': ['วันสงกรานต์', true],
+  '2027-04-15': ['วันสงกรานต์', true],
+  '2027-05-01': ['วันแรงงานแห่งชาติ (วันเสาร์; ธนาคาร/เอกชน)', true],
+  '2027-05-03': ['วันหยุดชดเชยวันแรงงานแห่งชาติ (ธนาคาร/เอกชน)', true],
+  '2027-05-04': ['วันฉัตรมงคล', true],
+  '2027-05-20': ['วันวิสาขบูชา', true],
+  '2027-06-03': ['วันเฉลิมพระชนมพรรษาสมเด็จพระนางเจ้าฯ พระบรมราชินี', true],
+  '2027-07-18': ['วันอาสาฬหบูชา (วันอาทิตย์)', true],
+  '2027-07-19': ['วันเข้าพรรษา / วันหยุดชดเชยวันอาสาฬหบูชา', true],
+  '2027-07-28': ['วันเฉลิมพระชนมพรรษาพระบาทสมเด็จพระเจ้าอยู่หัว', true],
+  '2027-08-12': ['วันแม่แห่งชาติ', true],
+  '2027-10-13': ['วันนวมินทรมหาราช', true],
+  '2027-10-23': ['วันปิยมหาราช (วันเสาร์)', true],
+  '2027-10-25': ['วันหยุดชดเชยวันปิยมหาราช (แหล่งข้อมูลไม่ตรงกันว่าหยุดทุกหน่วยงานหรือเฉพาะธนาคาร)', false],
+  '2027-12-05': ['วันพ่อแห่งชาติ (วันอาทิตย์)', true],
+  '2027-12-06': ['วันหยุดชดเชยวันพ่อแห่งชาติ', true],
+  '2027-12-10': ['วันรัฐธรรมนูญ', true],
+  '2027-12-31': ['วันสิ้นปี', true]
+};
+const HOLIDAY_PENDING_ = { '2027-05': 'วันพืชมงคล ปี 2570 ยังรอประกาศวันที่ (หยุดเฉพาะราชการ)' };
+
+// วันหยุดของเดือนนี้และอีก 2 เดือนข้างหน้า ; เดือนที่เลยปฏิทิน → no_calendar_data (ไม่ใช่ "ไม่มีวันหยุด")
+function holidayPlanning_(now) {
+  const months = [];
+  for (let i = 0; i < 3; i++) {
+    const target = new Date(now.getFullYear(), now.getMonth() + i, 1);
+    const month = Utilities.formatDate(target, 'Asia/Bangkok', 'yyyy-MM');
+    const covered = month + '-01' <= HOLIDAY_CALENDAR_UNTIL_;
+    const holidays = [];
+    Object.keys(THAI_HOLIDAYS_).sort().forEach(function(date) {
+      if (date.indexOf(month + '-') !== 0) return;
+      const d = new Date(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10)));
+      holidays.push({ date: date, weekday: ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'][d.getDay()], name: THAI_HOLIDAYS_[date][0], confirmed: THAI_HOLIDAYS_[date][1] });
+    });
+    months.push({
+      month: month,
+      status: covered ? 'ok' : 'no_calendar_data',
+      holidays: holidays,
+      pending: HOLIDAY_PENDING_[month] || ''
+    });
+  }
+  return { calendarCoversUntil: HOLIDAY_CALENDAR_UNTIL_, months: months };
+}
+
+function round2_(value) {
+  return Math.round(Number(value || 0) * 100) / 100;
 }
 
 function parseDate_(value) {
@@ -331,7 +403,7 @@ function bridgeHtml_() {
       'if(message.type!=="SN_MANAGEMENT_AI_REQUEST")return;' +
       'google.script.run.withSuccessHandler(function(data){send("SN_MANAGEMENT_AI_RESPONSE",message.requestId,data);})' +
       '.withFailureHandler(function(error){send("SN_MANAGEMENT_AI_RESPONSE",message.requestId,{status:"error",message:(error&&error.message)||"Apps Script error"});})' +
-      '.askManagementAI(message.payload);' +
+      '.handleBridgeRequest(message.payload);' +
     '});' +
     'send("SN_MANAGEMENT_AI_READY");' +
   '<\/script></body></html>';

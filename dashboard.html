@@ -103,16 +103,19 @@
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div class="bg-white/10 p-5 rounded-3xl">
-                        <p class="text-slate-300 text-xs font-bold">กำไรหลังหักค่าใช้จ่าย</p>
+                        <p class="text-slate-300 text-xs font-bold">กำไรหลังหักค่าใช้จ่ายทั้งหมด</p>
                         <p id="summary-net-profit" class="text-2xl font-bold mt-1 text-emerald-300">0 ฿</p>
+                        <p class="text-slate-400 text-[10px] mt-1">รายได้ − ค่าไฟ − คนงาน/ทิป − ค่าใช้จ่ายอื่น</p>
                     </div>
                     <div class="bg-white/10 p-5 rounded-3xl">
                         <p class="text-slate-300 text-xs font-bold">ส่วนแบ่ง 30%</p>
                         <p id="summary-owner-share" class="text-2xl font-bold mt-1 text-amber-300">0 ฿</p>
+                        <p class="text-slate-400 text-[10px] mt-1">ฐาน: รายได้ − ค่าไฟ − คนงาน/ทิป</p>
                     </div>
                     <div class="bg-white/10 p-5 rounded-3xl">
                         <p class="text-slate-300 text-xs font-bold">ยอดคงเหลือ 70%</p>
                         <p id="summary-business-share" class="text-2xl font-bold mt-1 text-blue-300">0 ฿</p>
+                        <p class="text-slate-400 text-[10px] mt-1">ฐานเดียวกับส่วนแบ่ง 30%</p>
                     </div>
                     <div class="bg-white/10 p-5 rounded-3xl">
                         <p class="text-slate-300 text-xs font-bold">อัตราเข้าพักโดยประมาณ</p>
@@ -1055,12 +1058,15 @@
             renderChart(m, d.dailyData);
         }
 
-        function updateExecutiveSummary(monthKey, data, netProfit, ownerShare, businessShare) {
+        function updateExecutiveSummary(monthKey, data, shareBase, ownerShare, businessShare) {
             const [year, month] = monthKey.split('-').map(Number);
             const daysInMonth = new Date(year, month, 0).getDate();
             const roomNights = countRoomNights(data);
             const occupancyRate = daysInMonth ? (roomNights / (daysInMonth * 10)) * 100 : 0;
-            const expenseTotal = data.totalElec + data.totalExp;
+            // ค่าใช้จ่ายรวมทุกหมวด (รวม ค่าน้ำ/ซักผ้า/ซ่อมบำรุง/ของใช้) ; ส่วนแบ่ง 30/70 ยังคิดจากฐานเดิม (shareBase)
+            const otherExpense = (data.expenseBreakdown && data.expenseBreakdown.other) || 0;
+            const expenseTotal = data.totalElec + data.totalExp + otherExpense;
+            const netProfit = shareBase - otherExpense;
             const expenseRate = data.totalIncome ? (expenseTotal / data.totalIncome) * 100 : 0;
             const incomePerRoomNight = roomNights ? data.totalIncome / roomNights : 0;
             const electricPerRoomNight = roomNights ? data.totalElec / roomNights : 0;
@@ -1105,7 +1111,9 @@
                 "แยกค่าใช้จ่าย:",
                 ...buildExpenseBreakdownItems(data).map(item => `- ${item.label}: ${formatMoney(item.amount)} (${item.status})`),
                 "",
-                `กำไรหลังหักค่าใช้จ่าย: ${formatMoney(netProfit)}`,
+                `ค่าใช้จ่ายอื่น (น้ำ/ซักผ้า/ซ่อม/ของใช้): ${formatMoney(otherExpense)}`,
+                `กำไรหลังหักค่าใช้จ่ายทั้งหมด: ${formatMoney(netProfit)}`,
+                `ฐานส่วนแบ่ง (รายได้ − ค่าไฟ − คนงาน/ทิป): ${formatMoney(shareBase)}`,
                 `ส่วนแบ่ง 30%: ${formatMoney(ownerShare)}`,
                 `ยอดคงเหลือ 70%: ${formatMoney(businessShare)}`,
                 `อัตราเข้าพัก: ${occupancyRate.toFixed(1)}%`,
@@ -1147,6 +1155,7 @@
                 { label: "รายได้", current: current.totalIncome || 0, previous: previousSafe.totalIncome || 0, type: "money", goodWhen: "up" },
                 { label: "ค่าไฟ", current: current.totalElec || 0, previous: previousSafe.totalElec || 0, type: "money", goodWhen: "down" },
                 { label: "คนงาน+ทิป", current: current.totalExp || 0, previous: previousSafe.totalExp || 0, type: "money", goodWhen: "down" },
+                { label: "ค่าอื่น ๆ", current: (current.expenseBreakdown && current.expenseBreakdown.other) || 0, previous: (previousSafe.expenseBreakdown && previousSafe.expenseBreakdown.other) || 0, type: "money", goodWhen: "down" },
                 { label: "ห้อง-คืน", current: countRoomNights(current), previous: countRoomNights(previous), type: "number", goodWhen: "up" }
             ];
         }
