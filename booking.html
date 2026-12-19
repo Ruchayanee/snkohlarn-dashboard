@@ -82,7 +82,25 @@
         .cal-table tfoot td { background: #f8f9fa; font-weight: 600; padding: 6px 0; color: #2e8066; }
         .cal-table tfoot td.full { color: #b94a48; }
         .cal-note { font-size: 12px; color: var(--muted); margin-top: 8px; }
+        .pay-box { background: #fff; border: 1px solid #e4e7eb; border-radius: 12px; padding: 12px; margin: 12px 0; }
+        .pay-box h4 { margin: 0 0 8px; font-size: 15px; color: var(--navy); }
+        .pay-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 0; border-bottom: 1px solid #f0f1f3; }
+        .pay-row:last-of-type { border-bottom: 0; }
+        .pay-room { font-weight: 500; font-size: 14px; }
+        .pay-room small { color: var(--muted); font-weight: 400; }
+        .pay-opts { display: flex; gap: 6px; }
+        .pay-opt { border: 1px solid #d8dde5; background: #fff; border-radius: 9px; padding: 7px 10px; font-family: 'Kanit'; font-size: 13px; cursor: pointer; }
+        .pay-opt.on.cash { background: #2e8066; border-color: #2e8066; color: #fff; }
+        .pay-opt.on.qr { background: #2563eb; border-color: #2563eb; color: #fff; }
+        .pay-st { font-size: 12px; font-weight: 400; } .pay-st.paid { color: #2e8066; } .pay-st.unpaid { color: #b45309; }
+        .pay-sum { font-size: 13px; color: #374151; margin-top: 8px; line-height: 1.6; }
+        .pay-qr { text-align: center; margin-top: 10px; }
+        .pay-qr img { width: 220px; max-width: 80%; image-rendering: pixelated; border: 1px solid #e4e7eb; border-radius: 8px; }
+        .pay-qr p { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
+        .pay-status { font-size: 13px; margin: 6px 0; line-height: 1.6; }
+        .pay-status .paid { color: #2e8066; } .pay-status .unpaid { color: #b45309; }
     </style>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 </head>
 <body>
 
@@ -198,6 +216,7 @@
         </div>
         <div class="admin-section" style="margin-top:15px;"><div class="form-group"><label>💰 ค่ามัดจำประกัน</label><input type="number" id="manualDeposit" placeholder="ปกติคิด 1000/ห้อง อัตโนมัติ"></div></div>
         <button class="main-btn" onclick="generate()">🔖 1. ตรวจสอบข้อมูล</button>
+        <div id="payBox" class="pay-box" style="display:none;"></div>
         <button id="sendLineBtn" class="action-btn" onclick="submitToBackend()" style="display:none;">🚀 2. ยืนยันบันทึกบัญชี & ส่งการ์ด LINE</button>
     </div>
 
@@ -363,7 +382,7 @@ function normalizeBookedRooms(dict){ const out={}; Object.keys(dict).forEach(dat
 function fetchBookedRooms(){ const cin=document.getElementById('checkIn').value; const cout=document.getElementById('checkOut').value; if(!cin) return; document.getElementById('loadingRooms').style.display='inline'; fetch(`${BACKEND_URL}?action=getBookedRoomsDict&cin=${encodeURIComponent(cin)}&cout=${encodeURIComponent(cout||cin)}${editingGroupKey?'&excludeGroupKey='+encodeURIComponent(editingGroupKey):''}`).then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(res=>{ if(!res||typeof res!=='object'||res.status==='error') throw new Error((res&&res.message)||'ข้อมูลห้องไม่ถูกต้อง'); globalBookedRooms=normalizeBookedRooms(res); applyRoomLocks(); document.getElementById('loadingRooms').style.display='none'; }).catch(err=>{ document.getElementById('loadingRooms').style.display='none'; alert('⚠️ เช็กห้องว่างไม่สำเร็จ ('+err.message+') ห้องที่ถูกจองอาจยังไม่ถูกล็อก กรุณาเลือกวันที่ใหม่อีกครั้ง'); }); }
 function applyRoomLocks(){ const cin=document.getElementById('checkIn').value; const cout=document.getElementById('checkOut').value; if(!cin) return; let checkInDateObj=new Date(cin); if(roomMode==='single'){ let nights=1; if(cout) nights=Math.max(1,Math.ceil((new Date(cout)-new Date(cin))/86400000)); let lockedRoomsForStay=new Set(); for(let n=0;n<nights;n++){ let currentNight=new Date(checkInDateObj); currentNight.setDate(currentNight.getDate()+n); let dateStr=currentNight.getFullYear()+"-"+String(currentNight.getMonth()+1).padStart(2,'0')+"-"+String(currentNight.getDate()).padStart(2,'0'); if(globalBookedRooms[dateStr]) globalBookedRooms[dateStr].forEach(r=>lockedRoomsForStay.add(r)); } document.querySelectorAll('#singleRoomArea .room-cb').forEach(cb=>{ const lbl=cb.parentElement; if(lockedRoomsForStay.has(cb.value)){ cb.disabled=true; cb.checked=false; lbl.classList.add('locked'); lbl.title='ไม่ว่าง'; } else { cb.disabled=false; lbl.classList.remove('locked'); lbl.title=''; } }); } else { document.querySelectorAll('.night-block').forEach(block=>{ const n=parseInt(block.getAttribute('data-night')); let currentNight=new Date(checkInDateObj); currentNight.setDate(currentNight.getDate()+(n-1)); let dateStr=currentNight.getFullYear()+"-"+String(currentNight.getMonth()+1).padStart(2,'0')+"-"+String(currentNight.getDate()).padStart(2,'0'); let lockedRoomsTonight=globalBookedRooms[dateStr]||[]; block.querySelectorAll('.room-cb').forEach(cb=>{ const lbl=cb.parentElement; if(lockedRoomsTonight.includes(cb.value)){ cb.disabled=true; cb.checked=false; lbl.classList.add('locked'); } else { cb.disabled=false; lbl.classList.remove('locked'); } }); }); } document.querySelectorAll('.room-row').forEach(row=>{ const qtyInput=row.querySelector('.roomCount, .mixed-qty'); if(qtyInput) qtyInput.value=row.querySelectorAll('.room-cb:checked').length; }); }
 function switchMode(m){ currentMode=m; document.getElementById('bookingFields').style.display=(m==='booking')?'block':'none'; document.getElementById('manageSection').style.display=(m==='manage')?'block':'none'; document.getElementById('calendarSection').style.display=(m==='calendar')?'block':'none'; document.getElementById('summaryResult').style.display='none'; document.getElementById('sendLineBtn').style.display='none'; [['modeBooking','booking'],['modeManage','manage'],['modeCalendar','calendar']].forEach(([id,k])=>{ const b=document.getElementById(id); if(b) b.classList.toggle('active',k===m); }); if(m==='manage') loadBookings(); if(m==='calendar') loadCalendar(false); }
-function toggleWalkinMode(){ const channel=document.getElementById('bookingChannel').value; const lineGroup=document.getElementById('lineNameGroup'); const sendBtn=document.getElementById('sendLineBtn'); if(channel==='walkin'){ lineGroup.style.display='none'; document.getElementById('lineName').value=''; if(sendBtn.style.display!=='none') sendBtn.innerText='💾 2. บันทึกลงระบบบัญชี'; } else { lineGroup.style.display='block'; if(sendBtn.style.display!=='none') sendBtn.innerText='🚀 2. บันทึกบัญชี & ส่งการ์ด LINE'; } }
+function toggleWalkinMode(){ const channel=document.getElementById('bookingChannel').value; if(channel!=='walkin'||!currentPayload) hidePayBox(); const lineGroup=document.getElementById('lineNameGroup'); const sendBtn=document.getElementById('sendLineBtn'); if(channel==='walkin'){ lineGroup.style.display='none'; document.getElementById('lineName').value=''; if(sendBtn.style.display!=='none') sendBtn.innerText='💾 2. บันทึกลงระบบบัญชี'; } else { lineGroup.style.display='block'; if(sendBtn.style.display!=='none') sendBtn.innerText='🚀 2. บันทึกบัญชี & ส่งการ์ด LINE'; } }
 function switchType(t){ roomMode=t; document.getElementById('btnSingle').classList.toggle('active',t==='single'); document.getElementById('btnMixed').classList.toggle('active',t==='mixed'); document.getElementById('singleRoomArea').style.display=(t==='single')?'block':'none'; document.getElementById('mixedRoomArea').style.display=(t==='mixed')?'block':'none'; updateNightCount(); }
 function handleRoomTypeChange(selectElem){ const priceInput=selectElem.closest('.room-row').querySelector('input[type="number"]'); if(priceInput) priceInput.value=ROOM_DATA[selectElem.value].price; const row=selectElem.closest('.room-row'); const type=selectElem.value; const container=row.querySelector('.checkbox-container'); const qtyInput=row.querySelector('.roomCount, .mixed-qty'); container.innerHTML=''; qtyInput.value=0; ROOM_NUMBERS[type].forEach(num=>{ const lbl=document.createElement('label'); lbl.className='room-cb-label'; const cb=document.createElement('input'); cb.type='checkbox'; cb.value=num; cb.className='room-cb'; cb.onchange=function(){ if(this.checked) lbl.classList.add('checked'); else lbl.classList.remove('checked'); qtyInput.value=row.querySelectorAll('.room-cb:checked').length; }; lbl.appendChild(cb); lbl.appendChild(document.createTextNode(` ห้อง ${num}`)); container.appendChild(lbl); }); applyRoomLocks(); }
 function addRoomRow(){ const container=document.getElementById('roomRowsContainer'); const newRow=container.firstElementChild.cloneNode(true); newRow.querySelector('.btn-remove').style.display='block'; container.appendChild(newRow); handleRoomTypeChange(newRow.querySelector('.mainRoomType')); }
@@ -372,13 +391,13 @@ function removeRoomRow(btn){ btn.parentElement.remove(); }
 function updateNightCount(){ const cin=document.getElementById('checkIn').value; const cout=document.getElementById('checkOut').value; const list=document.getElementById('mixedList'); if(cin&&cout&&roomMode==='mixed'){ const nights=Math.max(1,Math.ceil((new Date(cout)-new Date(cin))/86400000)); list.innerHTML=''; for(let i=1;i<=nights;i++){ list.innerHTML+=`<div class="night-block" data-night="${i}" style="background:#faf8f6; padding:15px; border-radius:12px; border:1px dashed var(--light-brown); margin-bottom:15px;"><h4 style="margin:0 0 10px 0; color:#a68b6d; font-size:15px; border-bottom:1px solid #e0d9d5; padding-bottom:5px;">🌙 คืนที่ ${i}</h4><div class="night-rows-container"><div class="room-row mixed-room-row" style="align-items:flex-start; flex-wrap:wrap; background:#fff; padding:15px; border-radius:12px; border:1px solid #e0d9d5; position:relative;"><div style="flex:1.5; min-width:120px;"><label style="font-size:11px; color:#666;">ประเภทห้อง</label><select class="mixed-select" onchange="handleRoomTypeChange(this)"><option value="std">Standard</option><option value="fam">Family</option><option value="sea">Deluxe Twin Bed</option><option value="jac">Jacuzzi</option></select></div><div style="flex:1; min-width:80px;"><label style="font-size:11px; color:#e67e22;">ราคา/คืน</label><input type="number" class="mixed-price" value="1900"></div><div style="flex:1; min-width:60px;"><label style="font-size:11px; color:#666;">จำนวน</label><input type="number" class="mixed-qty" value="0" readonly style="background:#f8f9fa; cursor:not-allowed;"></div><div style="flex:100%; margin-top:8px;"><label style="font-size:11px; color:#1DB446; font-weight:bold;">👉 เลือกเบอร์ห้อง</label><div class="checkbox-container"></div></div><button class="btn-remove" onclick="this.parentElement.remove()" style="display:none;">✕ ลบ</button></div></div><button class="btn-add" onclick="addMixedRoomRow(this)" style="margin-top:10px; background-color:#8ba597; width:100%; padding:8px;">+ เพิ่มห้องในคืนที่ ${i}</button></div>`; } document.querySelectorAll('.mixed-select').forEach(sel=>handleRoomTypeChange(sel)); } else if(roomMode==='mixed'){ list.innerHTML=`<p style="text-align:center; color:#e74c3c; font-size:13px; margin:10px 0;">⚠️ เลือกวันที่ก่อนครับ</p>`; } }
 // เบอร์โทรลูกค้า: บังคับกรอกทุกบิล (ระบบใช้จำลูกค้าที่กลับมาพักอีก) — ตัวเลข 9–15 หลัก มี + เว้นวรรค ขีด วงเล็บได้ ; ผ่าน → ''
 function phoneProblem(v){ const s=String(v==null?'':v).trim(); const d=s.replace(/\D/g,''); if(!d) return '⚠️ กรอกเบอร์โทรลูกค้าด้วยครับ\n(ระบบใช้เบอร์นี้จำลูกค้าที่กลับมาพักอีก)'; if(!/^\+?[\d\s().-]+$/.test(s)||d.length<9||d.length>15) return '⚠️ เบอร์โทรไม่ถูกต้อง\nใส่เฉพาะตัวเลข 9–15 หลัก เช่น 0812345678'; return ''; }
-function generate(){ const cin=document.getElementById('checkIn').value; const cout=document.getElementById('checkOut').value; if(!cin||!cout){ alert('กรุณาระบุวันที่เข้าพัก'); return; } const phoneBox=document.getElementById('contactSource'); const phoneErr=phoneProblem(phoneBox.value); if(phoneErr){ alert(phoneErr); if(phoneBox.focus) phoneBox.focus(); return; } const channel=document.getElementById('bookingChannel').value; const name=document.getElementById('custName').value||'-'; const source=document.getElementById('contactSource').value||'-'; const lineName=document.getElementById('lineName').value.trim(); const nights=Math.max(1,Math.ceil((new Date(cout)-new Date(cin))/86400000)); let roomText=''; let totalRoomPrice=0; let totalRoomsCount=0; let cardRoomDisplay=[]; let dashboardRooms=new Set(); let dailyRoomsArray=[]; let checkInDateObj=new Date(cin); if(roomMode==='single'){ document.querySelectorAll('#roomRowsContainer .room-row').forEach(row=>{ const t=row.querySelector('.mainRoomType').value; const customPrice=parseInt(row.querySelector('input[type="number"]').value)||ROOM_DATA[t].price; const checkedCbs=row.querySelectorAll('.room-cb:checked'); const count=checkedCbs.length; if(count>0){ totalRoomsCount+=count; let rNos=Array.from(checkedCbs).map(cb=>cb.value); let rNoStr=rNos.join(', '); cardRoomDisplay.push(`${ROOM_DATA[t].short} (${rNoStr})`); rNos.forEach(r=>dashboardRooms.add(r)); for(let n=0;n<nights;n++){ let currentNight=new Date(checkInDateObj); currentNight.setDate(currentNight.getDate()+n); let dateStr=currentNight.getFullYear()+"-"+String(currentNight.getMonth()+1).padStart(2,'0')+"-"+String(currentNight.getDate()).padStart(2,'0'); totalRoomPrice+=(customPrice*count); roomText+=`- คืน${n+1}: ${ROOM_DATA[t].name} (${rNoStr})\n`; rNos.forEach(r=>dailyRoomsArray.push({date:dateStr,room:r})); } } }); } else { let maxRoomsInAnyNight=0; document.querySelectorAll('.night-block').forEach(block=>{ const n=parseInt(block.getAttribute('data-night')); let currentNight=new Date(checkInDateObj); currentNight.setDate(currentNight.getDate()+(n-1)); let dateStr=currentNight.getFullYear()+"-"+String(currentNight.getMonth()+1).padStart(2,'0')+"-"+String(currentNight.getDate()).padStart(2,'0'); let roomsThisNight=0; block.querySelectorAll('.mixed-room-row').forEach(row=>{ const typeVal=row.querySelector('select').value; const customPrice=parseInt(row.querySelector('input[type="number"]').value)||0; const checkedCbs=row.querySelectorAll('.room-cb:checked'); const qty=checkedCbs.length; if(qty>0){ roomsThisNight+=qty; let rNos=Array.from(checkedCbs).map(cb=>cb.value); let rNoStr=rNos.join(', '); cardRoomDisplay.push(`คืน${n}:${ROOM_DATA[typeVal].short}(${rNoStr})`); rNos.forEach(r=>dashboardRooms.add(r)); totalRoomPrice+=(customPrice*qty); rNos.forEach(r=>dailyRoomsArray.push({date:dateStr,room:r})); } }); if(roomsThisNight>maxRoomsInAnyNight) maxRoomsInAnyNight=roomsThisNight; }); totalRoomsCount=maxRoomsInAnyNight; } if(totalRoomsCount===0){ alert('⚠️ ยังไม่ได้เลือกเบอร์ห้องครับ'); return; } const adult=parseInt(document.getElementById('addAdult').value)||0; const kBig=parseInt(document.getElementById('addKidBig').value)||0; const kSmall=parseInt(document.getElementById('addKidSmall').value)||0; const pet=parseInt(document.getElementById('addPet').value)||0; const motor=parseInt(document.getElementById('addMotor').value)||0; const discount=parseInt(document.getElementById('discountVal').value)||0; const customExtraName=document.getElementById('customExtraName').value.trim(); const customExtraPrice=parseInt(document.getElementById('customExtraPrice').value)||0; let extraText=''; let totalExtraPrice=(adult*1000)+(kBig*600)+(kSmall*400)+(pet*500)+(motor*300)+customExtraPrice; if(adult>0) extraText+=`ผู้ใหญ่(${adult}), `; if(pet>0) extraText+=`สัตว์เลี้ยง(${pet}), `; if(motor>0) extraText+=`เช่ามอไซค์(${motor}), `; if(customExtraPrice>0) extraText+=`${customExtraName}(${customExtraPrice}), `; if(discount>0) extraText+=`ส่วนลด(-${discount}), `; let userDeposit=document.getElementById('manualDeposit').value; const deposit=userDeposit!==''?parseInt(userDeposit):(totalRoomsCount*1000); const netPay=totalRoomPrice+totalExtraPrice-discount; currentPayload={ channel,custName:name,lineName,contact:source,checkInRaw:cin,checkOutRaw:cout,checkInText:cin,checkOutText:cout,nights,cardRoomDisplay:cardRoomDisplay.join(', '),sheetRoomDisplay:Array.from(dashboardRooms).join(', '),dailyRooms:dailyRoomsArray,roomText,totalRoomPrice,extraText:extraText.replace(/, $/,''),totalExtraPrice,deposit,netPay,benefitMotor:document.getElementById('benefitMotor').value,benefitBreakfast:document.getElementById('benefitBreakfast').value, editGroupKey:editingGroupKey||'', slipId:(()=>{ try{ const p=JSON.parse(sessionStorage.getItem('pendingBooking')||'null'); return p&&SLIP_ID_RE.test(String(p.slipId||''))?p.slipId:''; }catch(e){ return ''; } })() }; const sendBtn=document.getElementById('sendLineBtn'); sendBtn.disabled=false; sendBtn.innerText=(editingGroupKey?'💾 2. ยืนยันบันทึกฉบับแก้ไข':'🚀 2. ยืนยันบันทึกบัญชี')+(channel==='walkin'?'':' & ส่งการ์ด LINE'); let resMode=channel==='walkin'?'🚶‍♂️ [Walk-in]':'📱 [Online : ส่ง LINE]'; document.getElementById('summaryResult').innerText=`ตรวจสอบ: คุณ ${name}\n${resMode}\nยอดรวม: ${netPay.toLocaleString()} บาท`; document.getElementById('summaryResult').style.display='block'; document.getElementById('sendLineBtn').style.display='block'; window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'}); }
+function generate(){ const cin=document.getElementById('checkIn').value; const cout=document.getElementById('checkOut').value; if(!cin||!cout){ alert('กรุณาระบุวันที่เข้าพัก'); return; } const phoneBox=document.getElementById('contactSource'); const phoneErr=phoneProblem(phoneBox.value); if(phoneErr){ alert(phoneErr); if(phoneBox.focus) phoneBox.focus(); return; } const channel=document.getElementById('bookingChannel').value; const name=document.getElementById('custName').value||'-'; const source=document.getElementById('contactSource').value||'-'; const lineName=document.getElementById('lineName').value.trim(); const nights=Math.max(1,Math.ceil((new Date(cout)-new Date(cin))/86400000)); let roomText=''; let totalRoomPrice=0; let totalRoomsCount=0; let cardRoomDisplay=[]; let dashboardRooms=new Set(); let dailyRoomsArray=[]; let checkInDateObj=new Date(cin); if(roomMode==='single'){ document.querySelectorAll('#roomRowsContainer .room-row').forEach(row=>{ const t=row.querySelector('.mainRoomType').value; const customPrice=parseInt(row.querySelector('input[type="number"]').value)||ROOM_DATA[t].price; const checkedCbs=row.querySelectorAll('.room-cb:checked'); const count=checkedCbs.length; if(count>0){ totalRoomsCount+=count; let rNos=Array.from(checkedCbs).map(cb=>cb.value); let rNoStr=rNos.join(', '); cardRoomDisplay.push(`${ROOM_DATA[t].short} (${rNoStr})`); rNos.forEach(r=>dashboardRooms.add(r)); for(let n=0;n<nights;n++){ let currentNight=new Date(checkInDateObj); currentNight.setDate(currentNight.getDate()+n); let dateStr=currentNight.getFullYear()+"-"+String(currentNight.getMonth()+1).padStart(2,'0')+"-"+String(currentNight.getDate()).padStart(2,'0'); totalRoomPrice+=(customPrice*count); roomText+=`- คืน${n+1}: ${ROOM_DATA[t].name} (${rNoStr})\n`; rNos.forEach(r=>dailyRoomsArray.push({date:dateStr,room:r})); } } }); } else { let maxRoomsInAnyNight=0; document.querySelectorAll('.night-block').forEach(block=>{ const n=parseInt(block.getAttribute('data-night')); let currentNight=new Date(checkInDateObj); currentNight.setDate(currentNight.getDate()+(n-1)); let dateStr=currentNight.getFullYear()+"-"+String(currentNight.getMonth()+1).padStart(2,'0')+"-"+String(currentNight.getDate()).padStart(2,'0'); let roomsThisNight=0; block.querySelectorAll('.mixed-room-row').forEach(row=>{ const typeVal=row.querySelector('select').value; const customPrice=parseInt(row.querySelector('input[type="number"]').value)||0; const checkedCbs=row.querySelectorAll('.room-cb:checked'); const qty=checkedCbs.length; if(qty>0){ roomsThisNight+=qty; let rNos=Array.from(checkedCbs).map(cb=>cb.value); let rNoStr=rNos.join(', '); cardRoomDisplay.push(`คืน${n}:${ROOM_DATA[typeVal].short}(${rNoStr})`); rNos.forEach(r=>dashboardRooms.add(r)); totalRoomPrice+=(customPrice*qty); rNos.forEach(r=>dailyRoomsArray.push({date:dateStr,room:r})); } }); if(roomsThisNight>maxRoomsInAnyNight) maxRoomsInAnyNight=roomsThisNight; }); totalRoomsCount=maxRoomsInAnyNight; } if(totalRoomsCount===0){ alert('⚠️ ยังไม่ได้เลือกเบอร์ห้องครับ'); return; } const adult=parseInt(document.getElementById('addAdult').value)||0; const kBig=parseInt(document.getElementById('addKidBig').value)||0; const kSmall=parseInt(document.getElementById('addKidSmall').value)||0; const pet=parseInt(document.getElementById('addPet').value)||0; const motor=parseInt(document.getElementById('addMotor').value)||0; const discount=parseInt(document.getElementById('discountVal').value)||0; const customExtraName=document.getElementById('customExtraName').value.trim(); const customExtraPrice=parseInt(document.getElementById('customExtraPrice').value)||0; let extraText=''; let totalExtraPrice=(adult*1000)+(kBig*600)+(kSmall*400)+(pet*500)+(motor*300)+customExtraPrice; if(adult>0) extraText+=`ผู้ใหญ่(${adult}), `; if(pet>0) extraText+=`สัตว์เลี้ยง(${pet}), `; if(motor>0) extraText+=`เช่ามอไซค์(${motor}), `; if(customExtraPrice>0) extraText+=`${customExtraName}(${customExtraPrice}), `; if(discount>0) extraText+=`ส่วนลด(-${discount}), `; let userDeposit=document.getElementById('manualDeposit').value; const deposit=userDeposit!==''?parseInt(userDeposit):(totalRoomsCount*1000); const netPay=totalRoomPrice+totalExtraPrice-discount; currentPayload={ channel,custName:name,lineName,contact:source,checkInRaw:cin,checkOutRaw:cout,checkInText:cin,checkOutText:cout,nights,cardRoomDisplay:cardRoomDisplay.join(', '),sheetRoomDisplay:Array.from(dashboardRooms).join(', '),dailyRooms:dailyRoomsArray,roomText,totalRoomPrice,extraText:extraText.replace(/, $/,''),totalExtraPrice,deposit,netPay,benefitMotor:document.getElementById('benefitMotor').value,benefitBreakfast:document.getElementById('benefitBreakfast').value, editGroupKey:editingGroupKey||'', slipId:(()=>{ try{ const p=JSON.parse(sessionStorage.getItem('pendingBooking')||'null'); return p&&SLIP_ID_RE.test(String(p.slipId||''))?p.slipId:''; }catch(e){ return ''; } })() }; const sendBtn=document.getElementById('sendLineBtn'); sendBtn.disabled=false; sendBtn.innerText=(editingGroupKey?'💾 2. ยืนยันบันทึกฉบับแก้ไข':'🚀 2. ยืนยันบันทึกบัญชี')+(channel==='walkin'?'':' & ส่งการ์ด LINE'); let resMode=channel==='walkin'?'🚶‍♂️ [Walk-in]':'📱 [Online : ส่ง LINE]'; document.getElementById('summaryResult').innerText=`ตรวจสอบ: คุณ ${name}\n${resMode}\nยอดรวม: ${netPay.toLocaleString()} บาท`; document.getElementById('summaryResult').style.display='block'; document.getElementById('sendLineBtn').style.display='block'; showWalkinPayBox(); window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'}); }
 let isSubmittingBooking = false;
 let editingGroupKey = '';
 // รหัสคำขอ: ข้อมูลบิลเดิม = รหัสเดิม (กดซ้ำหลังเน็ตหลุดจะไม่บันทึกซ้ำ) · เก็บแค่ hash ของข้อมูล ไม่เก็บข้อมูลลูกค้า
 const BOOKING_REQUEST_KEY = 'bookingRequestId';
 function newRequestId(){ if(window.crypto && crypto.randomUUID) return crypto.randomUUID(); return 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12); }
-function bookingFingerprint(p){ const c = Object.assign({}, p); delete c.lineName; delete c.requestId; const str = JSON.stringify(c); let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + ':' + str.length; }
+function bookingFingerprint(p){ const c = Object.assign({}, p); delete c.lineName; delete c.requestId; delete c.payments; const str = JSON.stringify(c); let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + ':' + str.length; }
 function requestIdFor(p){ const fp = bookingFingerprint(p); let saved = null; try { saved = JSON.parse(sessionStorage.getItem(BOOKING_REQUEST_KEY) || 'null'); } catch (e) {} if (saved && saved.fp === fp && saved.id) return saved.id; const id = newRequestId(); sessionStorage.setItem(BOOKING_REQUEST_KEY, JSON.stringify({ id, fp })); return id; }
 function clearRequestId(){ sessionStorage.removeItem(BOOKING_REQUEST_KEY); }
 function setSendButton(text, enabled){ const btn = document.getElementById('sendLineBtn'); btn.innerText = text; btn.disabled = !enabled; }
@@ -404,6 +423,11 @@ function submitToBackend(){
     if(currentPayload.channel==='online') currentPayload.lineName=document.getElementById('lineName').value.trim();
     if(currentPayload.channel==='online'&&!currentPayload.lineName&&!currentPayload.slipId){ alert('⚠️ กรอกชื่อ LINE ด้วยครับ'); return; } // มีสลิป → ส่งการ์ดถึงบัญชีที่ส่งสลิปได้เลย
     if(currentPayload.channel==='online'&&!currentPayload.slipId&&lineUserNames&&!lineUserNames.includes(currentPayload.lineName)&&!confirm('⚠️ ชื่อ LINE "'+currentPayload.lineName+'" ไม่อยู่ในรายชื่อ LINE ของร้าน\nระบบจะบันทึกการจอง แต่ส่งการ์ดไปหาลูกค้าไม่ได้\n\nต้องการบันทึกต่อไหม?')) return;
+    if(currentPayload.channel==='walkin'){
+        const unpaid = walkinPay ? walkinPay.unpaidRooms() : [];
+        if(unpaid.length && !confirm('⚠️ ยังไม่ได้เลือกวิธีจ่ายของห้อง ' + unpaid.join(', ') + '\nบันทึกเป็น "ยังไม่ชำระ" ไว้ก่อนไหม?\n(รับเงินทีหลังได้ที่เมนู 💳 ชำระเงินค่าห้อง)')) return;
+        currentPayload.payments = walkinPay ? walkinPay.payments() : {};
+    } else delete currentPayload.payments;
     currentPayload.requestId = requestIdFor(currentPayload);
     // บันทึกบิลต้องใช้ PIN แอดมิน (ส่งแยก ไม่ปนในข้อมูลบิล/รหัสคำขอ)
     if(!getAdminPin(false)){ alert('⚠️ ต้องใส่ PIN แอดมินก่อนบันทึกบิล'); return; }
@@ -474,7 +498,7 @@ async function onBookingSaved(res){
     if (editingGroupKey) exitEditMode(false);
     alert(msg);
     // หลังบ้านเก่าไม่รองรับการส่งการ์ดซ้ำแบบไม่บันทึกซ้ำ จึงปิดปุ่มไว้
-    if (lineDone || res.legacy) { clearRequestId(); currentPayload = null; setSendButton(lineDone ? '✅ บันทึกแล้ว' : '✅ บันทึกแล้ว (ยังไม่ส่งการ์ด LINE)', false); }
+    if (lineDone || res.legacy) { hidePayBox(); clearRequestId(); currentPayload = null; setSendButton(lineDone ? '✅ บันทึกแล้ว' : '✅ บันทึกแล้ว (ยังไม่ส่งการ์ด LINE)', false); }
     else setSendButton('📨 ลองส่งการ์ด LINE อีกครั้ง (ไม่บันทึกซ้ำ)', true);
     fetchBookedRooms();
 }
@@ -526,12 +550,17 @@ function loadBookings(){
             const contactValue = restorePhone(item.contact);
             const contact = bookingActionArg(contactValue);
             const lineName = bookingActionArg(item.lineName || item.line || '');
+            const canPay = /^\d{10,16}$/.test(String(item.groupKey || '')) && Array.isArray(item.payRooms) && item.payRooms.length && /^\d{4}-\d{2}-\d{2}$/.test(item.firstDate || '');
+            // รับเงินที่หน้า "ชำระเงินค่าห้อง" (payment.html) เปิดวันเข้าพักของบิลนี้
+            const payBtn = canPay ? `<a class="btn-edit-card" style="background:#2e8066; text-decoration:none; text-align:center;" href="payment.html?date=${item.firstDate}&bill=${encodeURIComponent(item.groupKey)}">💰 รับเงิน</a>` : '';
             return `<div class="booking-card">
                 <h4>${escapeHtml(item.name || '-')}</h4>
                 <p><b>ห้อง:</b> ${escapeHtml(rooms)}</p>
                 <p><b>LINE:</b> ${escapeHtml(item.lineName || item.line || '-')}</p>
                 ${total}
+                ${canPay ? payStatusHtml(item.payRooms) : ''}
                 <div style="display:flex; gap:10px; margin-top:10px;">
+                    ${payBtn}
                     <button class="btn-edit-card" onclick="editBooking(decodeURIComponent('${groupKey}'), decodeURIComponent('${name}'), decodeURIComponent('${contact}'), decodeURIComponent('${lineName}'))">✏️ แก้ไข</button>
                     <button class="btn-delete-card" onclick="cancelBooking(decodeURIComponent('${groupKey}'), decodeURIComponent('${name}'))">🗑️ ยกเลิก</button>
                 </div>
@@ -541,6 +570,67 @@ function loadBookings(){
         loading.style.display = 'none';
         container.innerHTML = '<p style="color:red;">โหลดข้อมูลไม่สำเร็จ: ' + escapeHtml(err.message) + '</p>';
     });
+}
+// ===== รับเงินค่าห้องหน้างาน (เงินสด / โอน-QR) ทีละห้อง — หลังบ้าน RoomPayments.js =====
+// QR = พร้อมเพย์ใส่ยอด (บัญชีเดียวกับคาเฟ่) ; ระบบไม่ได้ตรวจยอดเข้าเอง → ให้ดูยอดเข้าในแอปธนาคารก่อนกดบันทึก
+const PAY_LABEL = { cash: 'เงินสด', qr: 'โอน/QR' };
+const PAY_CODE = { 'เงินสด': 'cash', 'โอน/QR': 'qr' };
+let walkinPay = null;
+function money(n){ return '฿' + Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 2 }); }
+function payStatusHtml(payRooms){
+    return '<div class="pay-status"><b>ค่าห้องหน้างาน:</b><br>' + payRooms.map(r => r.method
+        ? `<span class="paid">✅ ห้อง ${escapeHtml(r.room)} ${escapeHtml(r.method)} ${money(r.amount)}${r.paidAt ? ' · ' + escapeHtml(r.paidAt) : ''}</span>`
+        : `<span class="unpaid">⏳ ห้อง ${escapeHtml(r.room)} ยังไม่ชำระ ${money(r.amount)}</span>`).join('<br>') + '</div>';
+}
+// ตัวเลือกวิธีจ่ายทีละห้อง ; rooms = [{room, nights, amount, method}] ; คืน { payments(), unpaidRooms(), changes() }
+function makePayPicker(box, rooms, title){
+    const state = {}; const initial = {};
+    rooms.forEach(r => { state[r.room] = PAY_CODE[r.method] || ''; initial[r.room] = state[r.room]; });
+    let qrFor = 0;
+    const render = () => {
+        const sums = { cash: 0, qr: 0, '': 0 };
+        rooms.forEach(r => { sums[state[r.room]] += Number(r.amount) || 0; });
+        box.innerHTML = `<h4>${escapeHtml(title)}</h4>` + rooms.map(r => `<div class="pay-row">
+                <div class="pay-room">ห้อง ${escapeHtml(r.room)} <small>· ${r.nights} คืน · ${money(r.amount)}</small><br>${state[r.room]
+                    ? `<span class="pay-st paid">✅ ${PAY_LABEL[state[r.room]]}</span>` : '<span class="pay-st unpaid">⏳ ยังไม่ชำระ</span>'}</div>
+                <div class="pay-opts">${[['cash', '💵 เงินสด'], ['qr', '📱 QR']].map(([m, label]) =>
+                    `<button type="button" class="pay-opt ${m}${state[r.room] === m ? ' on' : ''}" data-room="${escapeHtml(r.room)}" data-m="${m}">${label}</button>`).join('')}</div>
+            </div>`).join('') +
+            `<div class="pay-sum">💵 เงินสด ${money(sums.cash)} · 📱 QR ${money(sums.qr)}${sums[''] ? ' · ⏳ ค้างชำระ ' + money(sums['']) : ''}</div>` +
+            (sums.qr > 0 ? `<button type="button" class="btn-edit-card" style="margin-top:8px;" data-qr="1">📱 แสดง QR พร้อมเพย์ ${money(sums.qr)}</button>` : '') +
+            `<div class="pay-qr"></div>`;
+        // แตะปุ่มที่เลือกอยู่ซ้ำ = กลับเป็นยังไม่ชำระ
+        box.querySelectorAll('.pay-opt').forEach(b => b.onclick = () => { const k = b.getAttribute('data-room'), m = b.getAttribute('data-m'); state[k] = state[k] === m ? '' : m; render(); });
+        const qb = box.querySelector('[data-qr]'); if (qb) qb.onclick = () => showPayQr(box.querySelector('.pay-qr'), sums.qr);
+        if (qrFor && qrFor !== sums.qr) qrFor = 0; // ยอดเปลี่ยน → ต้องกดแสดง QR ใหม่
+    };
+    const showPayQr = async (el, amount) => {
+        el.innerHTML = '<p>⏳ กำลังสร้าง QR...</p>';
+        try {
+            const res = await callWithAdminPin('paymentQr', { amount });
+            if (isBackendError(res)) throw new Error(res && res.message || 'สร้าง QR ไม่สำเร็จ');
+            let img = '';
+            if (typeof qrcode === 'function') { const qr = qrcode(0, 'M'); qr.addData(res.payload); qr.make(); img = `<img alt="QR พร้อมเพย์" src="${qr.createDataURL(8, 2)}">`; }
+            el.innerHTML = img + `<p><b>ยอด ${money(res.amount)}</b> · พร้อมเพย์ ${escapeHtml(res.promptPayId || '')} ${escapeHtml(res.accountName || '')}<br>ให้ลูกค้าสแกนด้วยแอปธนาคาร · ดูยอดเข้าในแอปธนาคารก่อนกดบันทึก</p>`;
+            qrFor = amount;
+        } catch (e) { el.innerHTML = '<p style="color:#b84444;">' + escapeHtml(e.message) + '</p>'; }
+    };
+    render();
+    return {
+        payments: () => { const out = {}; Object.keys(state).forEach(k => { if (state[k]) out[k] = state[k]; }); return out; },
+        unpaidRooms: () => Object.keys(state).filter(k => !state[k]),
+        changes: () => { const out = {}; Object.keys(state).forEach(k => { if (state[k] !== initial[k]) out[k] = state[k]; }); return out; }
+    };
+}
+function hidePayBox(){ const b = document.getElementById('payBox'); if (b) { b.style.display = 'none'; b.innerHTML = ''; } walkinPay = null; }
+// Walk-in: เลือกวิธีจ่ายตอนสรุปการจอง (ยอดต่อห้อง = ยอดสุทธิเฉลี่ยต่อห้อง-คืน เหมือนที่บันทึกลงชีต)
+function showWalkinPayBox(){
+    if (!currentPayload || currentPayload.channel !== 'walkin') { hidePayBox(); return; }
+    const per = currentPayload.netPay / currentPayload.dailyRooms.length; const byRoom = {};
+    currentPayload.dailyRooms.forEach(d => { const r = byRoom[d.room] || (byRoom[d.room] = { room: String(d.room), nights: 0, amount: 0, method: '' }); r.nights++; r.amount += per; });
+    const rooms = Object.values(byRoom).sort((a, b) => Number(a.room) - Number(b.room));
+    const box = document.getElementById('payBox'); box.style.display = 'block';
+    walkinPay = makePayPicker(box, rooms, '💳 ลูกค้าจ่ายแบบไหน (เลือกทีละห้อง)');
 }
 function bookingPinHtml(message) {
     return '<p style="color:#b84444; text-align:center;">' + escapeHtml(message) + '</p>'
