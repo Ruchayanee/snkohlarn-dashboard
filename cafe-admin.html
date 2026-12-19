@@ -44,17 +44,21 @@
     <div id="msg"></div>
     <div id="list"><div class="empty">⏳ กำลังโหลด...</div></div>
 </div>
+<script src="sn-pin.js"></script>
 <script>
 const API_URL = "https://script.google.com/macros/s/AKfycbzKj6d7mAV-9SVvIKHA1SyWMJcUFMQ5241Mz5xWTLMtOaPRQgfQFfdaGOqOHRkrShd5/exec";
 let loading = false; let updating = {};
 const $ = (id) => document.getElementById(id);
 const baht = (n) => '฿' + Number(n).toLocaleString('th-TH', { maximumFractionDigits: 2 });
 
-function getPin(force) {
+// PIN แอดมิน: กล่องถาม PIN พร้อมปุ่มสแกนหน้า (sn-pin.js) ; ไม่มีไฟล์นั้น → prompt แบบเดิม
+async function getPin(force) {
+    if (window.SNPin) return SNPin.get('slipAdminPin', 'กรอก PIN แอดมิน', force);
     let pin = sessionStorage.getItem('slipAdminPin');
     if (!pin || force) { pin = (prompt('กรอก PIN แอดมิน') || '').trim(); if (pin) sessionStorage.setItem('slipAdminPin', pin); }
     return pin;
 }
+function dropPin() { if (window.SNPin) SNPin.drop('slipAdminPin'); else sessionStorage.removeItem('slipAdminPin'); }
 async function api(action, data) {
     let r;
     try { r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, data }) }); }
@@ -67,16 +71,16 @@ function showMsg(text) { const m = $('msg'); m.textContent = ''; if (text) { con
 
 async function loadOrders(manual) {
     if (loading) return;
-    const pin = getPin(false); if (!pin) { showMsg('ต้องใส่ PIN แอดมินเพื่อดูออเดอร์'); return; }
+    const pin = await getPin(false); if (!pin) { showMsg('ต้องใส่ PIN แอดมินเพื่อดูออเดอร์'); return; }
     loading = true;
     try {
         const res = await api('cafeListOrders', { adminPin: pin });
         if (res.status !== 'success') {
-            if (res.code === 'UNAUTHORIZED') { sessionStorage.removeItem('slipAdminPin'); if (manual !== false) { showMsg(res.message); getPin(true); } }
+            if (res.code === 'UNAUTHORIZED') { dropPin(); if (manual !== false) { showMsg(res.message); getPin(true); } }
             else showMsg(res.message || 'โหลดออเดอร์ไม่สำเร็จ');
             return;
         }
-        showMsg('');
+        showMsg(''); if (window.SNPin) SNPin.accepted('slipAdminPin');
         $('lastLoad').textContent = 'อัปเดต ' + new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
         $('menuInfo').textContent = '· เมนูเปิดขาย ' + res.menuCount + ' รายการ';
         render(res.orders || []);
@@ -127,11 +131,11 @@ function card(o, cls) {
 async function setStatus(o, to, b) {
     if (updating[o.orderId]) return;
     if (to === 'ยกเลิก' && !confirm('ยกเลิกออเดอร์ ' + o.orderId + '?\nถ้าลูกค้าจ่ายแล้ว ระบบจะแจ้งทาง LINE ว่าออเดอร์ถูกยกเลิก (ต้องคืนเงินเอง)')) return;
-    const pin = getPin(false); if (!pin) return;
+    const pin = await getPin(false); if (!pin) return;
     updating[o.orderId] = true; b.disabled = true; const old = b.textContent; b.textContent = '⏳...';
     try {
         const res = await api('cafeUpdateOrder', { adminPin: pin, orderId: o.orderId, status: to });
-        if (res.status !== 'success') { alert('❌ ' + (res.message || 'เปลี่ยนสถานะไม่สำเร็จ')); if (res.code === 'UNAUTHORIZED') sessionStorage.removeItem('slipAdminPin'); }
+        if (res.status !== 'success') { alert('❌ ' + (res.message || 'เปลี่ยนสถานะไม่สำเร็จ')); if (res.code === 'UNAUTHORIZED') dropPin(); }
         else if (res.notifyBy === 'line' && !res.customerNotified && to !== 'ยกเลิก') alert('บันทึกแล้ว แต่ส่ง LINE แจ้งลูกค้าไม่สำเร็จ — แจ้งลูกค้าเองด้วยนะครับ');
     } catch (e) { alert('❌ ' + e.message); }
     finally { updating[o.orderId] = false; b.disabled = false; b.textContent = old; loadOrders(false); }

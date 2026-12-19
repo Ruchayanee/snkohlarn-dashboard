@@ -96,6 +96,9 @@
         .btn-verify { --tone:#fcf0da; --shade:#99510d; }
         .btn-cafe { --tone:#f1e7dd; --shade:#85502c; }
         .btn-assistant { --tone:#ebe7fb; --shade:#6147aa; }
+        .btn-face { --tone:#e3f1ec; --shade:#20715b; width:100%; text-align:left; color:var(--ink); }
+        .btn-face .face-state { font-size:13px; color:var(--muted); margin-right:4px; }
+        .btn-face .face-state.on { color:var(--green); font-weight:600; }
         @media (max-width:360px) {
             .directory { padding-inline:11px; }
             .brand { gap:8px; }
@@ -213,6 +216,7 @@
         <a href="dashboard.html?tab=verify" class="btn-app btn-verify"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H5a1 1 0 0 0-1 1v16h16V5q0-1-1-1h-3M9 2h6v5H9zm-1 12 3 3 5-6"/></svg><span class="label">ตรวจสอบการโอนเงิน</span><span class="bell-badge" id="menuSlipCount"></span><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
         <a href="cafe-admin.html" class="btn-app btn-cafe"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h14v6a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6Zm14 1h2a3 3 0 0 1 0 6h-2M6 3v2m4-3v3m4-2v2"/></svg><span class="label">ออเดอร์ Cafe Khunnay</span><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
         <a href="management-assistant.html" class="btn-app btn-assistant"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 3 2.5 7.5L20 13l-7.5 2.5L10 23l-2.5-7.5L0 13l7.5-2.5ZM19 1v6m-3-3h6"/></svg><span class="label">ผู้ช่วยบริหาร</span><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
+        <button type="button" id="faceToggle" class="btn-app btn-face" hidden><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3m8 0h3a1 1 0 0 1 1 1v3m0 8v3a1 1 0 0 1-1 1h-3m-8 0H5a1 1 0 0 1-1-1v-3M9 9v1m6-1v1m-3 0v3h-1m-2 3q3 2 6 0"/></svg><span class="label">สแกนหน้าแทน PIN</span><span class="face-state" id="faceState">ปิด</span><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
     </div>
     <nav class="sn-nav" aria-label="เมนูหลัก">
         <a href="index.html" aria-current="page"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 3l9 7v11h-6v-7H9v7H3Z"/></svg>หน้าหลัก</a>
@@ -222,6 +226,7 @@
     </nav>
 </main>
 
+    <script src="sn-pin.js"></script>
     <script>
         // จำเฉพาะการผ่านหน้าต้อนรับของแท็บนี้
         const splash = document.querySelector('.splash');
@@ -241,6 +246,8 @@
         try { started = sessionStorage.getItem('snHomeStarted') === '1'; } catch {}
         showDirectory(started, false);
         start.addEventListener('click', () => {
+            // สแกนหน้าครั้งเดียวตอนกดเริ่มต้น → ทุกหน้าในแท็บนี้ใช้ PIN ได้โดยไม่ต้องกรอก (ต้องเรียกตอนแตะปุ่มโดยตรง)
+            if (window.SNPin && SNPin.has('slipAdminPin') && !sessionStorage.getItem('slipAdminPin')) SNPin.unlock('slipAdminPin').catch(() => {});
             try { sessionStorage.setItem('snHomeStarted', '1'); } catch {}
             showDirectory(true, true);
         });
@@ -248,6 +255,39 @@
         document.getElementById('today').textContent = new Date().toLocaleDateString('th-TH', {
             weekday:'long', day:'numeric', month:'short', year:'numeric', timeZone:'Asia/Bangkok'
         });
+        // สแกนหน้าแทน PIN (เฉพาะโทรศัพท์เครื่องนี้): เปิด = สร้าง passkey → กรอก PIN ครั้งเดียว → ตรวจกับหลังบ้าน → เก็บแบบเข้ารหัส
+        const BOOKING_API_URL = "https://script.google.com/macros/s/AKfycbzKj6d7mAV-9SVvIKHA1SyWMJcUFMQ5241Mz5xWTLMtOaPRQgfQFfdaGOqOHRkrShd5/exec";
+        const faceBtn = document.getElementById('faceToggle'), faceState = document.getElementById('faceState');
+        function paintFace() {
+            if (!window.SNPin || !SNPin.supported()) { faceBtn.hidden = true; return; }
+            const on = SNPin.has('slipAdminPin');
+            faceBtn.hidden = false; faceState.textContent = on ? 'เปิดอยู่' : 'ปิด'; faceState.classList.toggle('on', on);
+        }
+        async function pinAccepted(pin) {
+            const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' });
+            try {
+                const r = await fetch(BOOKING_API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ action: 'getPaymentDay', data: { date: today, adminPin: pin } }) });
+                const j = await r.json();
+                if (j && j.status === 'success') return { ok: true };
+                return { ok: false, message: (j && j.message) || 'PIN ไม่ถูกต้อง' };
+            } catch (e) { return { ok: false, message: 'ตรวจ PIN ไม่ได้ (เชื่อมต่ออินเทอร์เน็ตไม่ได้) ลองใหม่อีกครั้ง' }; }
+        }
+        faceBtn.addEventListener('click', async () => {
+            if (SNPin.has('slipAdminPin')) {
+                if (confirm('ปิดสแกนหน้าแทน PIN ในโทรศัพท์เครื่องนี้?')) { SNPin.disable(); paintFace(); }
+                return;
+            }
+            try { await SNPin.enroll(); }
+            catch (e) { alert(e && e.name === 'NotAllowedError' ? 'ยกเลิกหรือสแกนไม่ผ่าน' : ((e && e.message) || 'เปิดใช้ไม่สำเร็จ')); paintFace(); return; }
+            const pin = await SNPin.get('slipAdminPin', 'กรอก PIN แอดมินครั้งเดียว เพื่อเก็บไว้กับการสแกนหน้า', true);
+            if (!pin) { SNPin.disable(); paintFace(); return; }
+            const check = await pinAccepted(pin);
+            if (!check.ok) { SNPin.drop('slipAdminPin'); SNPin.disable(); paintFace(); alert(check.message); return; }
+            await SNPin.save('slipAdminPin', pin);
+            paintFace(); alert('เปิดใช้แล้ว: ครั้งหน้ากด "เริ่มต้น" แล้วสแกนหน้าแทนกรอก PIN');
+        });
+        paintFace();
         const PENDING_API_URL = "https://script.google.com/macros/s/AKfycbyLFO7dgjgdeDY5ETh7B_mV-bJG8T_tHnw-a41sOTfw9EKCoknUv2MJ2CP9yVJtL9CbfA/exec"; 
 
         async function checkPendingSlips() {

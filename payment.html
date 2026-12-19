@@ -6,123 +6,193 @@
     <meta name="robots" content="noindex,nofollow">
     <title>ชำระเงินค่าห้อง - SN Kohlarn</title>
     <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+    <script src="sn-pin.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
     <style>
-        :root { --navy: #253448; --muted: #697386; --bg: #f4f1ed; --green: #2e8066; --amber: #d97706; --blue: #2563eb; --line: #e4e7eb; --danger: #b94a48; }
-        * { box-sizing: border-box; }
-        body { font-family: 'Kanit', sans-serif; background: radial-gradient(circle at top right, #fffaf3 0, transparent 34%), var(--bg); color: #2f3540; margin: 0; padding: 20px 14px 48px; }
-        .wrap { max-width: 560px; margin: 0 auto; }
-        .btn-back-home { display: inline-flex; align-items: center; gap: 7px; background: #fff; color: var(--navy); text-decoration: none; padding: 9px 13px; border: 1px solid #dfe3e8; border-radius: 10px; font-weight: 500; margin-bottom: 18px; }
-        h1 { margin: 0; color: var(--navy); font-size: clamp(23px, 5vw, 30px); }
-        .sub { color: var(--muted); font-size: 14px; margin: 2px 0 16px; }
-        .card { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 16px; margin-bottom: 14px; box-shadow: 0 6px 18px rgba(37,52,72,.06); }
-        .day-bar { display: flex; align-items: center; gap: 8px; }
-        .day-bar button { border: 1px solid #d8dde5; background: #fff; border-radius: 10px; padding: 9px 12px; font-family: 'Kanit'; font-size: 15px; cursor: pointer; }
-        .day-bar input { flex: 1; min-width: 0; padding: 9px 10px; border: 1px solid #d8dde5; border-radius: 10px; font-family: 'Kanit'; font-size: 15px; }
-        .day-title { font-size: 19px; font-weight: 600; color: var(--navy); margin: 12px 0 2px; }
-        .day-title .tag { display: inline-block; font-size: 12px; background: #fff3e0; color: #b45309; border-radius: 99px; padding: 2px 9px; vertical-align: 3px; margin-left: 6px; }
-        .day-stats { font-size: 13px; color: var(--muted); }
-        /* แผนผังห้อง: ตำแหน่งเดียวกับหน้าบัญชี (dashboard.html) */
-        /* แผนผังห้อง: ตำแหน่งเดียวกับหน้าบัญชี (dashboard.html) วาดเป็นบ้านหลังคา+ประตู บนสนามหญ้า มีทางเดินกลาง */
-        .resort-map { position: relative; width: 100%; max-width: 440px; aspect-ratio: 4 / 5; margin: 6px auto 0; border: 2px solid #d5e6d3; border-radius: 20px; overflow: hidden;
-            background: linear-gradient(90deg, transparent 45.5%, #eadfca 45.5%, #eadfca 50.5%, transparent 50.5%), radial-gradient(circle at 20% 90%, #dff0da 0, transparent 40%), #edf6ea; }
-        .resort-map .tree { position: absolute; font-size: 22px; line-height: 1; pointer-events: none; opacity: .9; }
-        .room { position: absolute; display: flex; flex-direction: column; align-items: center; cursor: default; text-align: center; transition: transform .15s, filter .15s; --wall: #e5e7eb; --roof: #b8bec8; --ink: #8a929e; filter: drop-shadow(0 3px 3px rgba(37,52,72,.18)); }
-        .room .roof { width: 100%; height: 24%; background: var(--roof); clip-path: polygon(0 100%, 13% 0, 87% 0, 100% 100%); flex: none; }
-        .room .body { position: relative; flex: 1; width: 86%; background: var(--wall); border-radius: 0 0 7px 7px; color: var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 3px 9%; min-height: 0; overflow: hidden; font-weight: 600; box-sizing: border-box; }
-        .room .body::after { content: ''; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: 13%; min-width: 7px; max-width: 14px; height: 11%; background: var(--roof); border-radius: 3px 3px 0 0; }
-        .room .no { font-size: 1rem; line-height: 1; }
-        .room .who { font-size: .58rem; line-height: 1.15; font-weight: 400; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        :root { --ink:#17283d; --navy:#172f48; --muted:#59697c; --cream:#f8f5f0; --edge:#d6d3cc; --line:#e8e1d7; --gold:#b68a4a; --green:#20715b; --blue:#2259a6; --danger:#aa433b; --shadow:0 4px 18px #17283d0a; }
+        * { box-sizing:border-box; }
+        body { margin:0; color:var(--ink); background:var(--cream); font:400 16px/1.5 'Kanit','Noto Sans Thai',Thonburi,sans-serif; font-variant-numeric:tabular-nums; }
+        button, input, select { font:inherit; color:inherit; }
+        button, summary, select { cursor:pointer; }
+        button, a, input, select { touch-action:manipulation; }
+        button:disabled { cursor:default; }
+        :focus-visible { outline:3px solid #b17c31; outline-offset:2px; }
+        ::selection { background:#ffe0a0; color:#312010; }
+        .sn-icon { display:inline-block; flex:none; width:22px; height:22px; vertical-align:middle; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; fill:none; }
+        @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; } }
+
+        .sn-nav { position:fixed; z-index:20; inset:auto 0 0; display:grid; grid-template-columns:repeat(4,minmax(0,145px)); justify-content:center; border-top:1px solid var(--line); background:#fff; box-shadow:0 -5px 22px #17283d06; padding-bottom:env(safe-area-inset-bottom); }
+        .sn-nav a { display:flex; flex-direction:column; align-items:center; justify-content:center; position:relative; min-height:66px; color:var(--muted); gap:3px; text-decoration:none; font-size:12px; font-weight:500; }
+        .sn-nav a[aria-current], .sn-nav a:hover { color:#82591f; }
+        .sn-nav a[aria-current]::before { content:""; position:absolute; inset:-1px auto auto; width:36px; height:3px; background:var(--gold); border-radius:4px; }
+        html { scroll-padding-bottom:calc(84px + env(safe-area-inset-bottom)); }
+        body { padding:0 16px calc(94px + env(safe-area-inset-bottom)); }
+        .sn-head { display:flex; align-items:center; gap:10px; min-height:70px; }
+        .sn-head h1 { margin:0; font-size:22px; font-weight:600; line-height:1.35; }
+        .btn-back-home { display:grid; place-items:center; flex:none; width:44px; height:44px; background:white; border-radius:50%; border:1px solid var(--line); color:var(--navy); }
+        .btn-back-home:hover { border-color:var(--gold); }
+        @media (max-width:359px) { body { padding-inline:12px; } }
+        .sn-waves { position:absolute; right:0; bottom:8%; width:88%; height:72%; opacity:.14; color:#f5d295; pointer-events:none; }
+        .wrap { max-width:560px; margin:auto; }
+        button { border:0; border-radius:12px; background:white; }
+        .steps { display:flex; align-items:center; gap:7px; min-height:44px; margin:6px 0 10px; counter-reset:step; }
+        .steps div { display:flex; align-items:center; gap:6px; font-size:13px; color:var(--muted); white-space:nowrap; font-weight:500; }
+        .steps div:not(:last-child) { flex:1; }
+        .steps div:not(:last-child)::after { content:""; flex:1; height:1px; background:var(--edge); }
+        .steps div::before { counter-increment:step; content:counter(step); display:grid; place-items:center; width:24px; height:24px; border-radius:50%; box-shadow:inset 0 0 0 1px var(--edge); }
+        .steps .on { color:#354b61; font-weight:600; }
+        .steps .on::before { background:#43596f; color:white; box-shadow:none; }
+        .steps .done::before { content:"✓"; background:#d9eee5; color:var(--green); box-shadow:none; }
+        .day-bar { display:flex; align-items:center; border-radius:14px; background:white; padding:4px; }
+        .day-bar button { min-width:44px; min-height:44px; padding:4px; font-weight:500; }
+        .day-bar button:last-child { color:var(--blue); background:#eef4fa; min-width:52px; font-size:14px; border-radius:10px; }
+        .day-bar input { flex:1; min-height:44px; min-width:0; background:white; padding:6px; border:0; text-align:center; font-weight:500; }
+        .day-title { margin-top:12px; text-align:center; color:var(--muted); font-size:14px; }
+        .day-stats { font-size:13px; color:#99510d; font-weight:500; }
+        .list-head { display:flex; align-items:baseline; justify-content:space-between; gap:4px 10px; flex-wrap:wrap; margin:12px 0; }
+        .list-head h2 { font-size:18px; font-weight:600; margin:0; }
+        #guestList, .more, .room-lines, .qr-box, .assign { padding:4px 16px; border-radius:16px; background:white; box-shadow:var(--shadow); }
+        .guest { display:flex; width:100%; text-align:left; border-radius:0; align-items:center; gap:10px; min-height:78px; padding:12px 0; border-bottom:1px solid var(--line); cursor:pointer; }
+        .guest:last-child, .pay-line:last-child, .pay-row:last-child { border-bottom:0; }
+        .guest:focus-visible { outline-offset:1px; }
+        .guest > :first-child, .bill-head > :first-child { min-width:0; overflow-wrap:anywhere; }
+        .guest b { display:block; font-size:16px; font-weight:600; }
+        .guest small, .bill-head small, .pay-line small, .pay-room small { display:block; color:var(--muted); font-size:13px; font-weight:400; }
+        .guest .sn-icon { width:16px; height:16px; color:var(--muted); }
+        .guest-sum { max-width:46%; margin-left:auto; display:grid; gap:4px; justify-items:end; flex:none; font-size:14px; font-weight:600; }
+        .pill { text-align:center; font-size:12px; border-radius:8px; padding:4px 8px; font-weight:500; white-space:nowrap; }
+        .pill.unpaid { background:#fff0d9; color:#99510d; }
+        .pill.paid { background:#e1f4ec; color:var(--green); }
+        .pill.part { background:#e6f0ff; color:var(--blue); }
+        .more { font-size:14px; font-weight:500; margin-top:14px; }
+        .more summary { padding:12px 0; }
+        .empty, .err { color:var(--muted); font-size:14px; text-align:center; padding:18px 0; overflow-wrap:anywhere; }
+        .err { color:var(--danger); }
+        .err a { color:var(--blue); }
+        .bill-head { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+        .bill-head h3 { font-size:18px; font-weight:600; margin:0; }
+        .bill-head small { margin-top:2px; }
+        .map-note { font-size:14px; margin:16px 0 8px; color:var(--muted); }
+        /* ผัง 4:5 ใช้พิกัดบ้านเดิมทั้งสิบหลัง */
+        .resort-map { position:relative; width:100%; max-width:440px; aspect-ratio:4 / 5; margin:12px auto; border-radius:16px; overflow:hidden;
+            background:linear-gradient(90deg, transparent 45.5%, #ead9b9 45.5%, #f7e8c9 50.5%, transparent 50.5%), linear-gradient(115deg,#e4f0d9,#cfe4cf); }
+        .resort-map::before { content:""; position:absolute; inset:auto 0 0; height:17%; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 76' preserveAspectRatio='none'%3E%3Cpath fill='%23f5e5c3' d='M0 6Q92 61 189 29T360 21V76H0Z'/%3E%3Cpath fill='%2388c8c6' stroke='%23fffcf1' stroke-width='4' d='M-3 22Q85 73 189 42T364 37V84H-3Z'/%3E%3Cpath fill='none' stroke='%23c8ebe3' stroke-width='3' d='M0 38Q82 87 189 55T360 51'/%3E%3C/svg%3E") center/100% 100%; }
+        .resort-map .tree { position:absolute; width:8%; aspect-ratio:1; pointer-events:none; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cellipse cx='17' cy='28' rx='11' ry='3' fill='%23779a60' opacity='.28'/%3E%3Cpath d='M20 29Q14 23 15 10' fill='none' stroke='%23a36a31' stroke-width='3'/%3E%3Cpath fill='%23358366' d='M15 12Q5 7 0 15Q6 12 15 13Q2 14 4 26Q9 17 15 14Q27 16 28 25Q30 14 17 12Q26 9 32 14Q29 5 16 11Q20 3 24 2Q16 0 15 11Q9 0 3 6Q8 5 15 12'/%3E%3C/svg%3E") center/contain no-repeat; }
+        .room { padding:0; border-radius:0; border:0; background:none; position:absolute; display:flex; flex-direction:column; align-items:center; text-align:center; filter:drop-shadow(0 3px 1px #17283d29); transition:filter .15s; }
+        .room .roof { width:100%; height:24%; flex:none; background:repeating-linear-gradient(100deg,#ffffff24 0 9px,transparent 9px 12px),var(--roof); clip-path:polygon(0 100%,13% 0,87% 0,100% 100%); border-bottom:3px solid var(--roof); }
+        .room .body { position:relative; flex:1; width:86%; min-height:0; background:var(--wall); border-radius:0 0 7px 7px; color:var(--room-ink); display:flex; align-items:center; justify-content:center; gap:4px; padding:0 2px 4px; overflow:hidden; }
+        .room .body::after { content:""; position:absolute; bottom:0; left:50%; transform:translateX(-50%); width:12%; min-width:6px; max-width:14px; height:13%; background:var(--roof); border-radius:3px 3px 0 0; }
+        .room .no { flex:none; font-size:18px; line-height:1; font-weight:600; }
+        .room .who { font-size:12px; line-height:1.3; max-width:75%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .room:is(#room-8,#room-9) .body { flex-direction:column; gap:0; }
+        .room:is(#room-8,#room-9) .who { max-width:100%; font-size:11px; }
+        .room.free { --wall:#fffdf2; --roof:#317e69; --room-ink:#154c3e; }
+        .room.taken { --wall:#d9dfde; --roof:#889597; --room-ink:#475557; }
+        @media (max-width:359px) {
+            .room .no { font-size:16px; }
+            .room .who, .room:is(#room-8,#room-9) .who { font-size:10px; }
+        }
         #room-1 { top: 58%; left: 52%; width: 34%; height: 16%; } #room-2 { top: 39%; left: 52%; width: 34%; height: 17%; }
         #room-3 { top: 21%; left: 52%; width: 34%; height: 16%; } #room-4 { top: 2%; left: 52%; width: 34%; height: 17%; }
         #room-5 { top: 62%; left: 7%; width: 33%; height: 17%; }  #room-6 { top: 48%; left: 6%; width: 35%; height: 12%; }
         #room-7 { top: 34%; left: 6%; width: 35%; height: 12%; }  #room-8 { top: 19%; left: 27%; width: 17%; height: 13%; }
         #room-9 { top: 19%; left: 5%; width: 17%; height: 13%; }  #room-10 { top: 4%; left: 5%; width: 44%; height: 13%; }
-        .legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; font-size: 12px; color: var(--muted); margin-top: 10px; }
-        .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
-        .guest { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 0; border-bottom: 1px solid #f0f1f3; }
-        .guest:last-child { border-bottom: 0; }
-        .guest b { color: var(--navy); font-weight: 500; }
-        .guest small { display: block; color: var(--muted); font-size: 12px; }
-        .pill { font-size: 12px; border-radius: 99px; padding: 3px 10px; white-space: nowrap; }
-        .pill.unpaid { background: #fff3e0; color: #b45309; } .pill.paid { background: #e7f6ef; color: var(--green); } .pill.part { background: #eef2ff; color: #4338ca; }
-        .btn { border: 0; border-radius: 10px; padding: 9px 14px; font-family: 'Kanit'; font-size: 14px; font-weight: 500; cursor: pointer; color: #fff; background: var(--navy); }
-        .btn:disabled { opacity: .55; cursor: wait; }
-        .btn.green { background: var(--green); } .btn.light { background: #fff; color: var(--navy); border: 1px solid #d8dde5; }
-        .btn.wide { width: 100%; padding: 13px; font-size: 16px; margin-top: 10px; }
-        .bill-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-        .bill-head h3 { margin: 0; color: var(--navy); font-size: 19px; }
-        .bill-head small { color: var(--muted); font-size: 13px; }
-        .pay-row { padding: 12px 0; border-bottom: 1px solid #f0f1f3; }
-        .pay-row-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-        .pay-room { font-weight: 600; color: var(--navy); }
-        .pay-room small { color: var(--muted); font-weight: 400; }
-        .status { font-size: 13px; margin-top: 4px; }
-        .status.unpaid { color: #b45309; } .status.paid { color: var(--green); } .status.pick { color: var(--blue); }
-        .opts { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
-        .opt { border: 1px solid #d8dde5; background: #fff; border-radius: 9px; padding: 8px 12px; font-family: 'Kanit'; font-size: 14px; cursor: pointer; color: #374151; }
-        .opt.on.cash { background: var(--green); border-color: var(--green); color: #fff; }
-        .opt.on.qr { background: var(--blue); border-color: var(--blue); color: #fff; }
-        .opt.small { padding: 6px 10px; font-size: 13px; color: var(--muted); }
-        .move { margin-top: 8px; background: #f8fafc; border-radius: 10px; padding: 10px; font-size: 13px; }
-        .move select { padding: 7px; border-radius: 8px; border: 1px solid #d8dde5; font-family: 'Kanit'; font-size: 14px; margin: 0 6px; }
-        .sum { font-size: 14px; margin-top: 10px; line-height: 1.7; }
-        .qr-box { text-align: center; margin-top: 12px; background: #f8fafc; border-radius: 14px; padding: 14px; }
-        .qr-box img { width: 230px; max-width: 80%; image-rendering: pixelated; background: #fff; border-radius: 8px; }
-        .qr-box .acct { font-size: 14px; color: var(--navy); margin-top: 6px; line-height: 1.5; }
-        .pay-line { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 0; border-bottom: 1px solid #f0f1f3; font-size: 15px; }
-        .pay-line small { color: var(--muted); } .pay-line .status { margin: 0; text-align: right; }
-        .big-opts { display: flex; gap: 10px; margin-top: 14px; }
-        .big-opt { flex: 1; border: 2px solid #d8dde5; background: #fff; border-radius: 14px; padding: 14px 8px; font-family: 'Kanit'; font-size: 17px; font-weight: 500; color: var(--navy); cursor: pointer; }
-        .big-opt small { display: block; font-size: 13px; font-weight: 400; color: var(--muted); margin-top: 2px; }
-        .big-opt.on.cash { background: var(--green); border-color: var(--green); color: #fff; }
-        .big-opt.on.qr { background: var(--blue); border-color: var(--blue); color: #fff; }
-        .big-opt.on small { color: rgba(255,255,255,.85); }
-        .mode-link { font-size: 13px; margin-top: 10px; } .mode-link a { color: var(--blue); text-decoration: none; }
-        .qr-mode { display: flex; gap: 6px; margin-top: 12px; }
-        .qr-mode .opt { flex: 1; }
-        .qr-box .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
-        .empty { color: var(--muted); font-size: 14px; text-align: center; padding: 14px 0; }
-        .err { color: var(--danger); font-size: 14px; }
-        .steps { display: flex; gap: 6px; margin: 0 0 14px; }
-        .steps div { flex: 1; text-align: center; font-size: 13px; padding: 8px 4px; border-radius: 10px; background: #fff; border: 1px solid var(--line); color: #9aa1ab; }
-        .steps div.on { background: var(--navy); border-color: var(--navy); color: #fff; font-weight: 500; }
-        .steps div.done { color: var(--green); border-color: #bfe3d3; background: #f1faf6; }
-        .room.mine { --wall: #3b82f6; --roof: #1d4ed8; --ink: #fff; cursor: pointer; }
-        .room.active { transform: scale(1.07); z-index: 2; filter: drop-shadow(0 0 7px rgba(37,99,235,.75)); }
-        .room.free { --wall: #ffffff; --roof: #9fd3bd; --ink: var(--green); cursor: pointer; }
-        .room.free .body { outline: 2px dashed #86c8ad; outline-offset: -2px; }
-        .room.taken { --wall: #cbd5e1; --roof: #94a3b8; --ink: #475569; }
-        .assign { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 0; border-bottom: 1px solid #f0f1f3; font-size: 15px; }
-        .assign select { padding: 8px; border-radius: 9px; border: 1px solid #d8dde5; font-family: 'Kanit'; font-size: 15px; }
-        .assign .chg { color: var(--blue); font-size: 13px; }
-        .nav-row { display: flex; gap: 8px; margin-top: 12px; }
-        .nav-row .btn { flex: 1; padding: 13px; font-size: 16px; }
-        .guest.tap { cursor: pointer; }
-        .more { font-size: 13px; color: var(--muted); margin-top: 10px; }
-        .more summary { cursor: pointer; padding: 6px 0; }
+        .room.mine { --wall:#d9ebff; --roof:#3878aa; --room-ink:#153d70; cursor:pointer; }
+        .room.active { --wall:#235890; --room-ink:white; outline:2px solid #145eab; outline-offset:2px; border-radius:9px; z-index:1; }
+        .room.active .body::after { background:white; }
+        .room:focus-visible { outline:3px solid var(--gold); outline-offset:2px; }
+        .room.free { cursor:pointer; }
+        .room:disabled { opacity:1; }
+        .legend { display:flex; flex-wrap:wrap; justify-content:center; gap:6px 12px; color:var(--muted); font-size:12px; margin-bottom:14px; }
+        .legend i { display:inline-block; width:12px; height:12px; border-radius:4px; vertical-align:-1px; margin-right:4px; }
+        .assign { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:8px 0; padding:9px 12px; font-size:14px; }
+        .assign > div:first-child { flex:none; }
+        .assign > div:last-child { text-align:right; }
+        .assign select { max-width:100%; padding:8px 4px; min-height:44px; border-radius:9px; border:1px solid var(--edge); background:white; }
+        .assign .chg { color:var(--blue); font-size:13px; text-align:right; }
+        .btn { min-height:48px; padding:10px 14px; font-weight:500; background:var(--navy); color:white; }
+        .btn:disabled { opacity:.6; cursor:wait; }
+        .btn.light { background:white; color:var(--navy); border:1px solid var(--edge); }
+        .nav-row { display:flex; gap:10px; margin-top:14px; }
+        .nav-row .btn { flex:1; }
+        .btn.wide, #nextBtn { font-weight:600; }
+        #roomCard .btn.light { flex:0 0 auto; }
+        #roomCard .btn.green { padding-inline:8px; }
+        #billPanel .bill-head { position:relative; overflow:hidden; align-items:flex-start; padding:16px 18px; border-radius:16px; background:linear-gradient(118deg,#152e46,#264962); color:white; }
+        #billPanel .bill-head > div { position:relative; }
+        #billPanel .bill-head small { color:#e0eaf5; }
+        .bill-head .due { position:relative; margin-top:10px; font-size:14px; }
+        .bill-head strong { display:block; font-variant-numeric:tabular-nums; color:#ffe3a6; font-size:34px; line-height:1.15; font-weight:600; }
+        .bill-head .quantity { position:relative; flex:none; font-size:14px; }
+        .room-lines, .big-opts, .mode-link, .sum, .qr-mode, .qr-box, .btn.wide { margin-top:12px; }
+        .mode-link, .qr-mode { display:flex; align-items:stretch; background:#ebe8e2; padding:4px; border-radius:13px; gap:4px; }
+        .mode-link > *, .qr-mode .opt { display:grid; place-items:center; text-align:center; flex:1; font-weight:500; border:0; border-radius:10px; padding:8px 4px; min-height:44px; font-size:15px; color:var(--muted); text-decoration:none; background:none; }
+        .mode-link span, .qr-mode .opt.on { background:white; color:var(--navy); box-shadow:0 1px 4px #17283d0e; }
+        .edit-link { display:block; width:fit-content; margin-top:10px; padding:8px 0; font-size:14px; color:var(--blue); }
+        .pay-row, .pay-line { padding:12px 0; border-bottom:1px solid var(--line); }
+        .pay-line { display:flex; justify-content:space-between; gap:10px; align-items:center; }
+        .pay-line b, .pay-room { font-weight:600; }
+        .pay-line > :last-child { text-align:right; overflow-wrap:anywhere; }
+        .pay-row, .guest-sum, .sum, .qr-box { overflow-wrap:anywhere; }
+        .status { display:block; font-size:13px; margin-top:3px; }
+        .status.unpaid { color:#99510d; }
+        .status.paid { color:var(--green); }
+        .status.pick { color:var(--blue); }
+        .big-opts, .opts { display:flex; flex-wrap:wrap; gap:8px; }
+        .opts { margin-top:10px; }
+        .big-opt, .opt { min-height:44px; padding:8px; color:var(--navy); border:1px solid var(--edge); font-size:14px; }
+        .big-opt { flex:1; font-size:16px; min-height:62px; font-weight:500; }
+        .big-opt .sn-icon, .opt .sn-icon { width:19px; height:19px; margin-right:4px; }
+        .big-opt small { display:block; font-size:13px; color:var(--muted); font-weight:400; }
+        .big-opt.on small { color:white; }
+        .on.cash { background:var(--green); border-color:var(--green); color:white; }
+        .on.qr { background:var(--blue); border-color:var(--blue); color:white; }
+        .opt.small { font-size:13px; color:var(--muted); }
+        .sum { display:flex; flex-wrap:wrap; gap:5px 10px; justify-content:space-between; font-size:14px; }
+        .sum b { font-weight:600; }
+        .sum .balance { flex-basis:100%; text-align:center; color:#99510d; }
+        .qr-box { text-align:center; padding:16px; }
+        .qr-box img { display:block; margin:auto; width:230px; max-width:100%; image-rendering:pixelated; }
+        .qr-box .acct { margin-top:6px; line-height:1.6; font-size:15px; overflow-wrap:anywhere; }
+        .qr-box .hint { font-size:13px; color:var(--muted); margin-top:6px; }
+        .btn.wide { width:100%; font-size:17px; }
+        @media (hover:hover) { .guest:hover b, .day-bar button:hover { color:var(--blue); } .room[onclick]:hover { filter:brightness(1.06); } }
+        @media (max-width:359px) {
+            .guest { gap:6px; }
+            .guest small, .steps div { font-size:12px; }
+            .assign { flex-wrap:wrap; }
+            .pill { font-size:11px; padding-inline:6px; white-space:normal; }
+            .big-opt, .qr-mode .opt { font-size:14px; }
+        }
     </style>
 </head>
 <body>
 <div class="wrap">
-    <a href="index.html" class="btn-back-home">⬅ กลับหน้าหลัก</a>
-    <h1>💳 ชำระเงินค่าห้อง</h1>
-    <p class="sub">เลือกลูกค้า → ยืนยันห้อง → ชำระเงิน</p>
-    <div class="steps"><div id="st1">1. ลูกค้า</div><div id="st2">2. ห้องพัก</div><div id="st3">3. ชำระเงิน</div></div>
+    <header class="sn-head">
+        <a href="index.html" class="btn-back-home" aria-label="กลับหน้าหลัก"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></a>
+        <h1>ชำระเงินค่าห้อง</h1>
+    </header>
+    <div class="steps" aria-label="ขั้นตอนการรับชำระ">
+        <div id="st1">เช็กอิน</div><div id="st2">ยืนยันห้อง</div><div id="st3">รับเงิน</div>
+    </div>
 
     <!-- ขั้น 1: ลูกค้าเช็กอินวันนี้ -->
     <div id="step1">
         <div class="card">
             <div class="day-bar">
-                <button onclick="shiftDay(-1)" aria-label="วันก่อน">◀</button>
-                <input type="date" id="dayInput" onchange="loadDay(this.value)">
-                <button onclick="shiftDay(1)" aria-label="วันถัดไป">▶</button>
+                <button onclick="shiftDay(-1)" aria-label="วันก่อน"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+                <input type="date" id="dayInput" aria-label="วันที่เช็กอิน" onchange="loadDay(this.value)">
+                <button onclick="shiftDay(1)" aria-label="วันถัดไป"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
                 <button onclick="loadDay(todayKey())">วันนี้</button>
             </div>
             <div class="day-title" id="dayTitle">⏳ กำลังโหลด...</div>
-            <div class="day-stats" id="dayStats"></div>
         </div>
-        <div class="card"><div style="font-weight:600;color:var(--navy);margin-bottom:4px;">🛎️ ลูกค้าเช็กอิน<span id="ciWord">วันนี้</span></div><div id="guestList"><div class="empty">⏳ กำลังโหลด...</div></div><div id="stayList"></div></div>
+        <div class="list-head">
+            <h2>เช็กอิน<span id="ciWord">วันนี้</span></h2>
+            <div class="day-stats" id="dayStats" aria-live="polite"></div>
+        </div>
+        <div id="guestList"><div class="empty">⏳ กำลังโหลด...</div></div>
+        <div id="stayList"></div>
     </div>
 
     <!-- ขั้น 2: เลือก/ยืนยันห้อง -->
@@ -136,6 +206,13 @@
     </div>
 </div>
 
+    <nav class="sn-nav" aria-label="เมนูหลัก">
+        <a href="index.html"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 3l9 7v11h-6v-7H9v7H3Z"/></svg>หน้าหลัก</a>
+        <a href="booking.html"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2Zm2-3v6m10-6v6M3 10h18m-13 5 3 3 5-5"/></svg>จองห้อง</a>
+        <a href="payment.html" aria-current="page"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8V5a2 2 0 0 0-2-2L5 5Q3 5 3 7v12q0 2 2 2h14q2 0 2-2V9q0-2-2-2H4m17 5h-5a2 2 0 0 0 0 5h5"/></svg>รับชำระ</a>
+        <a href="dashboard.html"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 16v-4m5 4V8m5 8V5"/></svg>บัญชี</a>
+    </nav>
+
 <script>
 const BACKEND_URL = "https://script.google.com/macros/s/AKfycbzKj6d7mAV-9SVvIKHA1SyWMJcUFMQ5241Mz5xWTLMtOaPRQgfQFfdaGOqOHRkrShd5/exec";
 const API_TIMEOUT_MS = 45000;
@@ -143,7 +220,8 @@ const TH_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.�
 const TH_DAYS = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
 const PAY_CODE = { 'เงินสด': 'cash', 'โอน/QR': 'qr' };
 const PAY_LABEL = { cash: 'เงินสด', qr: 'โอน/QR' };
-const MAP_TREES = [[86, 9], [90, 26], [62, 78], [80, 84], [16, 84], [38, 88], [89, 48], [88, 66]].map(([l, t]) => `<span class="tree" style="left:${l}%;top:${t}%;">🌴</span>`).join('');
+const PAY_OPTIONS = [['cash', '<svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v14H2ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM2 9q4 0 4-4m12 0q0 4 4 4M2 15q4 0 4 4m12 0q0-4 4-4"/></svg> เงินสด'], ['qr', '<svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM6.5 6.5h.1m10.9 0h.1M6.5 17.5h.1M14 14h3v4h4m0-4v1m-7 3v3h3m4 0h.1"/></svg> QR พร้อมเพย์']];
+const MAP_TREES = [[86, 9], [90, 26], [62, 78], [80, 84], [16, 84], [38, 88], [89, 48], [88, 66]].map(([l, t]) => `<span class="tree" style="left:${l}%;top:${t}%;" aria-hidden="true"></span>`).join('');
 let day = null; let openKey = ''; let picks = {}; let qrSplit = false; let perRoom = false; let assign = {}; let activeRoom = '';
 
 function escapeHtml(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
@@ -169,23 +247,26 @@ async function callAPI(action, payload) {
     try { return JSON.parse(text); } catch (e) { throw new Error('หลังบ้านตอบกลับในรูปแบบที่อ่านไม่ได้'); }
 }
 // PIN แอดมินใช้ร่วมกับหน้า Booking (sessionStorage เดียวกัน)
-function getAdminPin(force) {
+function dropAdminPin() { if (window.SNPin) SNPin.drop('slipAdminPin'); else sessionStorage.removeItem('slipAdminPin'); }
+async function getAdminPin(force) {
+    if (window.SNPin) return SNPin.get('slipAdminPin', 'กรอก PIN แอดมิน', force);
     let pin = sessionStorage.getItem('slipAdminPin');
     if (!pin || force) { pin = (prompt('กรอก PIN แอดมิน') || '').trim(); if (!pin) return ''; sessionStorage.setItem('slipAdminPin', pin); }
     return pin;
 }
 async function callWithPin(action, payload) {
-    let pin = getAdminPin(false);
+    let pin = await getAdminPin(false);
     if (!pin) throw new Error('ต้องใส่ PIN แอดมินก่อน');
     let res = await callAPI(action, Object.assign({}, payload, { adminPin: pin }));
     if (res && res.code === 'UNAUTHORIZED') {
-        sessionStorage.removeItem('slipAdminPin');
-        pin = getAdminPin(true);
+        dropAdminPin();
+        pin = await getAdminPin(true);
         if (!pin) throw new Error('PIN แอดมินไม่ถูกต้อง');
         res = await callAPI(action, Object.assign({}, payload, { adminPin: pin }));
-        if (res && res.code === 'UNAUTHORIZED') { sessionStorage.removeItem('slipAdminPin'); throw new Error('PIN แอดมินไม่ถูกต้อง'); }
+        if (res && res.code === 'UNAUTHORIZED') { dropAdminPin(); throw new Error('PIN แอดมินไม่ถูกต้อง'); }
     }
     if (!res || res.status === 'error') throw new Error(res && res.message || 'หลังบ้านไม่สำเร็จ');
+    if (window.SNPin) SNPin.accepted('slipAdminPin');
     return res;
 }
 
@@ -221,19 +302,19 @@ async function loadDay(date, keepKey, keepStep) {
 }
 function billState(b) {
     const paid = b.payRooms.filter(r => r.method).length;
-    return paid === 0 ? ['unpaid', '⏳ ยังไม่ชำระ'] : paid === b.payRooms.length ? ['paid', '✅ ชำระครบ'] : ['part', 'ชำระแล้ว ' + paid + '/' + b.payRooms.length + ' ห้อง'];
+    return paid === 0 ? ['unpaid', 'ยังไม่ชำระ'] : paid === b.payRooms.length ? ['paid', 'ชำระครบ'] : ['part', 'ชำระแล้ว ' + paid + '/' + b.payRooms.length + ' ห้อง'];
 }
 function guestRow(b) {
     const st = billState(b);
-    return `<div class="guest tap" onclick="openRooms('${escapeHtml(b.groupKey)}')"><div><b>${escapeHtml(b.name)}</b><small>ห้อง ${b.roomsTonight.map(escapeHtml).join(', ')} · ${escapeHtml(shortDate(b.checkIn))}–${escapeHtml(shortDate(b.checkOut))} (${b.payRooms.reduce((t, r) => Math.max(t, r.nights), 0)} คืน)${b.walkin ? ' · Walk-in' : ''}</small></div>
-        <div style="text-align:right;"><span class="pill ${st[0]}">${st[1]}</span><div style="color:var(--navy);font-size:20px;margin-top:2px;">›</div></div></div>`;
+    return `<button type="button" class="guest tap" onclick="openRooms('${escapeHtml(b.groupKey)}')"><span><b>${escapeHtml(b.name)}</b><small>ห้อง ${b.roomsTonight.map(escapeHtml).join(', ')} · ${escapeHtml(shortDate(b.checkIn))}–${escapeHtml(shortDate(b.checkOut))} (${b.payRooms.reduce((t, r) => Math.max(t, r.nights), 0)} คืน)${b.walkin ? ' · Walk-in' : ''}</small></span>
+        <span class="guest-sum"><span>ยอดบิล ${money(b.total)}</span><span class="pill ${st[0]}">${st[1]}</span></span><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>`;
 }
 // ขั้น 1: ลูกค้าเช็กอินวันที่เลือก (หลัก) + ลูกค้าที่พักต่อจากวันก่อนและยังชำระไม่ครบ (พับไว้)
 function renderGuests() {
     const checkins = day.bills.filter(b => b.checkIn === day.date);
     const staying = day.bills.filter(b => b.checkIn !== day.date && billState(b)[0] !== 'paid');
     const unpaid = checkins.filter(b => billState(b)[0] !== 'paid').length;
-    document.getElementById('dayStats').innerText = checkins.length ? `เช็กอิน ${checkins.length} ราย · ยังไม่ชำระ ${unpaid} ราย` : 'ไม่มีลูกค้าเช็กอินวันนี้';
+    document.getElementById('dayStats').innerText = checkins.length ? `${checkins.length} ราย · ยังไม่ชำระ ${unpaid} ราย` : 'ไม่มีลูกค้าเช็กอินวันนี้';
     document.getElementById('guestList').innerHTML = checkins.length ? checkins.map(guestRow).join('') : '<div class="empty">ไม่มีลูกค้าเช็กอินวันนี้</div>';
     document.getElementById('stayList').innerHTML = staying.length
         ? `<details class="more"><summary>ลูกค้าที่พักต่อจากวันก่อน และยังชำระไม่ครบ (${staying.length})</summary>${staying.map(guestRow).join('')}</details>` : '';
@@ -257,23 +338,24 @@ function renderRooms() {
     for (let i = 1; i <= 10; i++) {
         const n = String(i); const from = Object.keys(assign).find(k => assign[k] === n);
         let cls, who, click = '';
-        if (from) { cls = 'mine' + (from === activeRoom ? ' active' : ''); who = from !== n ? 'จาก ' + from : 'ห้องลูกค้า'; click = `onclick="setActive('${from}')"`; }
+        if (from) { cls = 'mine' + (from === activeRoom ? ' active' : ''); who = from !== n ? 'จาก ' + escapeHtml(from) : from === activeRoom ? 'เลือก' : 'ของบิล'; click = `onclick="setActive('${from}')"`; }
         else if (free.includes(n) || (b.roomsTonight.includes(n) && !targets.includes(n))) { cls = 'free'; who = 'ว่าง'; click = `onclick="pickRoom('${n}')"`; }
         else if (b.roomsTonight.includes(n)) { cls = 'free'; who = 'ว่าง'; }
         else { cls = 'taken'; who = escapeHtml(day.rooms[n].name); }
-        map += `<div id="room-${i}" class="room ${cls}" ${click}><div class="roof"></div><div class="body"><span class="no">${i}</span><span class="who">${who}</span></div></div>`;
+        map += `<button type="button" id="room-${i}" class="room ${cls}" ${click || 'disabled'} aria-label="ห้อง ${i} ${cls === 'taken' ? 'ไม่ว่าง' : who}"><span class="roof"></span><span class="body"><span class="no">${i}</span><span class="who">${who}</span></span></button>`;
     }
     const rows = b.roomsTonight.map(r => {
         const opts = [r].concat(free).concat(b.roomsTonight.filter(x => x !== r)).filter((x, i, a) => a.indexOf(x) === i && (x === assign[r] || !usedTargets(r).includes(x)))
             .sort((x, y) => Number(x) - Number(y));
-        return `<div class="assign"><div>ห้องที่จอง <b>${escapeHtml(r)}</b></div><div>→ พักจริง <select onchange="assign['${r}']=this.value; activeRoom='${r}'; renderRooms();">${opts.map(x => `<option value="${x}"${x === assign[r] ? ' selected' : ''}>ห้อง ${x}${x === r ? ' (ตามที่จอง)' : ''}</option>`).join('')}</select>
+        return `<div class="assign"><div>ห้องที่จอง <b>${escapeHtml(r)}</b></div><div>→ พักจริง <select aria-label="ห้องพักจริงแทนห้อง ${escapeHtml(r)}" onchange="assign['${r}']=this.value; activeRoom='${r}'; renderRooms();">${opts.map(x => `<option value="${x}"${x === assign[r] ? ' selected' : ''}>ห้อง ${x}${x === r ? ' (ตามที่จอง)' : ''}</option>`).join('')}</select>
             ${assign[r] !== r ? '<div class="chg">🔁 เปลี่ยนห้อง</div>' : ''}</div></div>`;
     }).join('');
     const changed = b.roomsTonight.filter(r => assign[r] !== r).length;
-    document.getElementById('roomCard').innerHTML = `<div class="bill-head"><div><h3>${escapeHtml(b.name)}</h3><small>${escapeHtml(thaiDate(b.checkIn))} – ${escapeHtml(thaiDate(b.checkOut))}${b.walkin ? ' · Walk-in' : ''}</small></div></div>
-        <p style="font-size:13px;color:var(--muted);margin:10px 0 0;">ลูกค้าพักห้องตามที่จองไหม? ถ้าไม่ใช่ แตะห้องสีฟ้าแล้วแตะห้องว่าง หรือเลือกจากรายการ</p>
+    const state = billState(b);
+    document.getElementById('roomCard').innerHTML = `<div class="bill-head"><div><h3>${escapeHtml(b.name)}</h3><small>${escapeHtml(thaiDate(b.checkIn))} – ${escapeHtml(thaiDate(b.checkOut))}${b.walkin ? ' · Walk-in' : ''}</small></div><span class="pill ${state[0]}">${state[1]}</span></div>
+        <p class="map-note">แตะห้องของบิล แล้วแตะบ้านที่ว่างเพื่อย้ายห้อง หรือเลือกจากรายการ</p>
         <div class="resort-map">${MAP_TREES}${map}</div>
-        <div class="legend"><span><i style="background:#3b82f6"></i>ห้องลูกค้า</span><span><i style="background:#fff;border:1px dashed #86c8ad"></i>ว่าง</span><span><i style="background:#cbd5e1"></i>มีแขกอื่น</span></div>
+        <div class="legend"><span><i style="background:#235890"></i>ห้องที่เลือก</span><span><i style="background:#bbdbff"></i>ของบิล</span><span><i style="background:#317e69"></i>ว่าง</span><span><i style="background:#889597"></i>มีแขกอื่น</span></div>
         ${rows}
         ${changed ? `<p style="font-size:12px;color:var(--muted);">เปลี่ยนห้องตั้งแต่คืน ${escapeHtml(shortDate(day.date))} จนจบการจอง · ราคาเท่าเดิม</p>` : ''}
         <div class="nav-row"><button class="btn light" onclick="showStep(1)">‹ กลับ</button><button class="btn green" id="nextBtn" onclick="confirmRooms()">${changed ? 'ยืนยันเปลี่ยนห้อง → ชำระเงิน' : 'ห้องถูกต้อง → ชำระเงิน'}</button></div>`;
@@ -319,26 +401,26 @@ function renderBill() {
     // แบบรอบเดียว: แสดงสถานะห้อง (อ่านอย่างเดียว) + ปุ่มใหญ่เลือกวิธีจ่ายของทุกห้องที่ยังไม่ชำระ
     const simpleRows = b.payRooms.map(r => {
         const pick = picks[r.room];
-        const st = pick ? `<span class="status pick">👉 ${PAY_LABEL[pick]}</span>` : r.method ? `<span class="status paid">✅ ${escapeHtml(r.method)}${r.paidAt ? ' · ' + escapeHtml(r.paidAt) : ''}</span>` : '<span class="status unpaid">⏳ ยังไม่ชำระ</span>';
-        return `<div class="pay-line"><span>ห้อง <b>${escapeHtml(r.room)}</b> <small>· ${r.nights} คืน · ${money(r.amount)}</small></span>${st}</div>`;
+        const st = pick ? `<span class="status pick">👉 ${PAY_LABEL[pick]}</span>` : r.method ? `<span class="status paid">✅ ${escapeHtml(r.method)}${r.paidAt ? ' · ' + escapeHtml(r.paidAt) : ''}</span>` : '<span class="status unpaid">ยังไม่ชำระ</span>';
+        return `<div class="pay-line"><span>ห้อง <b>${escapeHtml(r.room)}</b><small>${r.nights} คืน</small></span><span><b>${money(r.amount)}</b>${st}</span></div>`;
     }).join('');
     const simpleOpts = unpaidRooms.length
-        ? `<div class="big-opts">${[['cash', '💵 เงินสด'], ['qr', '📱 QR พร้อมเพย์']].map(([m, label]) => `<button class="big-opt ${m}${allPick === m ? ' on' : ''}" onclick="pickAll('${m}')">${label}<small>${unpaidRooms.length === b.payRooms.length ? (b.payRooms.length > 1 ? 'ทั้งหมด ' : '') : 'ห้องที่เหลือ '}${money(unpaidTotal)}</small></button>`).join('')}</div>`
+        ? `<div class="big-opts">${PAY_OPTIONS.map(([m, label]) => `<button class="big-opt ${m}${allPick === m ? ' on' : ''}" onclick="pickAll('${m}')">${label}<small>${unpaidRooms.length === b.payRooms.length ? (b.payRooms.length > 1 ? 'ทั้งหมด ' : '') : 'ห้องที่เหลือ '}${money(unpaidTotal)}</small></button>`).join('')}</div>`
         : '<div class="status paid" style="margin-top:10px;font-size:15px;">✅ ชำระครบทุกห้องแล้ว</div>';
     const modeLink = perRoom
-        ? `<div class="mode-link"><a href="#" onclick="setPerRoom(false);return false;">‹ เลือกวิธีจ่ายรอบเดียวทั้งบิล</a></div>`
-        : (b.payRooms.length > 1 && unpaidRooms.length > 1 ? `<div class="mode-link"><a href="#" onclick="setPerRoom(true);return false;">แยกวิธีจ่ายรายห้อง (เช่น ห้องหนึ่งเงินสด อีกห้องโอน) ›</a></div>` : '')
-          + (b.payRooms.some(r => r.method) ? `<div class="mode-link"><a href="#" onclick="setPerRoom(true);return false;">แก้ไขการรับเงินที่บันทึกแล้ว ›</a></div>` : '');
-    const rows = !perRoom ? simpleRows + simpleOpts : b.payRooms.map(r => {
+        ? `<div class="mode-link"><a href="#" onclick="setPerRoom(false);return false;">รวมทั้งบิล</a><span>แยกรายห้อง</span></div>`
+        : (b.payRooms.length > 1 && unpaidRooms.length > 1 ? `<div class="mode-link"><span>รวมทั้งบิล</span><a href="#" onclick="setPerRoom(true);return false;">แยกรายห้อง</a></div>` : '')
+          + (b.payRooms.some(r => r.method) ? `<a class="edit-link" href="#" onclick="setPerRoom(true);return false;">แก้ไขการรับเงินที่บันทึกแล้ว ›</a>` : '');
+    const rows = !perRoom ? simpleRows : b.payRooms.map(r => {
         const pick = picks[r.room];
         let status;
         if (pick === '') status = `<div class="status pick">↩️ จะยกเลิกการรับเงิน (เดิม: ${escapeHtml(r.method)})</div>`;
         else if (pick) status = `<div class="status pick">👉 จะบันทึก: ${PAY_LABEL[pick]} ${money(r.amount)}</div>`;
         else if (r.method) status = `<div class="status paid">✅ ชำระแล้ว · ${escapeHtml(r.method)}${r.paidAt ? ' · ' + escapeHtml(r.paidAt) : ''}</div>`;
-        else status = `<div class="status unpaid">⏳ ยังไม่ชำระ</div>`;
+        else status = `<div class="status unpaid">ยังไม่ชำระ</div>`;
         const opts = r.method && pick === undefined
             ? `<button class="opt small" onclick="setPick('${r.room}','')">แก้ไขการรับเงิน</button>`
-            : [['cash', '💵 เงินสด'], ['qr', '📱 QR พร้อมเพย์']].map(([m, label]) => `<button class="opt ${m}${pick === m ? ' on' : ''}" onclick="setPick('${r.room}','${m}')">${label}</button>`).join('')
+            : PAY_OPTIONS.map(([m, label]) => `<button class="opt ${m}${pick === m ? ' on' : ''}" onclick="setPick('${r.room}','${m}')">${label}</button>`).join('')
               + (pick !== undefined ? `<button class="opt small" onclick="setPick('${r.room}',null)">${r.method ? 'ไม่แก้' : 'ล้าง'}</button>` : '');
         return `<div class="pay-row"><div class="pay-room">ห้อง ${escapeHtml(r.room)} <small>· ${r.nights} คืน · ${money(r.amount)}</small></div>${status}<div class="opts">${opts}</div></div>`;
     }).join('');
@@ -352,10 +434,21 @@ function renderBill() {
     if (qrNew > 0 && (!qrSplit || qrRooms.length < 2)) qrHtml += `<div class="qr-box" id="qrBox-all"><button class="btn" onclick="showQr(${qrNew}, 'qrBox-all', '${qrRooms.length > 1 ? 'รวมห้อง ' + qrRooms.map(r => r.room).join(', ') : 'ห้อง ' + (qrRooms[0] || {}).room}')">📱 แสดง QR ให้ลูกค้าสแกน ${money(qrNew)}</button></div>`;
     else if (qrNew > 0) qrHtml += qrRooms.map(r => `<div class="qr-box" id="qrBox-${r.room}"><button class="btn" onclick="showQr(${r.amount}, 'qrBox-${r.room}', 'ห้อง ${r.room}')">📱 QR ห้อง ${escapeHtml(r.room)} · ${money(r.amount)}</button></div>`).join('');
     const changed = Object.keys(picks).length;
-    p.innerHTML = `<div class="bill-head"><div><h3>${escapeHtml(b.name)}</h3><small>${escapeHtml(thaiDate(b.checkIn))} – ${escapeHtml(thaiDate(b.checkOut))}${b.walkin ? ' · Walk-in' : ''}</small></div></div>
-        ${rows}
+    p.innerHTML = `<div class="bill-head">
+            <svg aria-hidden="true" class="sn-waves" viewBox="0 0 360 100" preserveAspectRatio="none" fill="none" stroke="currentColor">
+                <path id="curve" d="M-10 4C116 12 141 123 371 17"/>
+                <g id="tide"><use href="#curve" y="4"/><use href="#curve" y="8"/><use href="#curve" y="12"/><use href="#curve" y="16"/></g>
+                <use href="#tide" y="16"/><use href="#tide" y="32"/><use href="#tide" y="48"/>
+            </svg>
+            <div><h3>${escapeHtml(b.name)}</h3><small>${escapeHtml(thaiDate(b.checkIn))} – ${escapeHtml(thaiDate(b.checkOut))}${b.walkin ? ' · Walk-in' : ''}</small>
+                <div class="due">ยอดที่ต้องรับ<strong>${money(unpaidTotal)}</strong></div>
+            </div>
+            <span class="quantity">${b.payRooms.length} ห้อง</span>
+        </div>
         ${modeLink}
-        <div class="sum">ยอดทั้งบิล <b>${money(b.total)}</b><br>💵 เงินสด ${money(sums.cash)} · 📱 โอน/QR ${money(sums.qr)}${unpaid ? ` · <span style="color:#b45309">⏳ ค้าง ${money(unpaid)}</span>` : ''}</div>
+        <div class="room-lines">${rows}</div>
+        ${perRoom ? '' : simpleOpts}
+        <div class="sum"><span>ยอดทั้งบิล <b>${money(b.total)}</b></span><span>เงินสด <b>${money(sums.cash)}</b></span><span>โอน/QR <b>${money(sums.qr)}</b></span>${unpaid ? `<span class="balance">ค้างชำระ ${money(unpaid)}</span>` : ''}</div>
         ${qrHtml}
         ${changed ? `<button class="btn green wide" id="saveBtn" onclick="savePay()">💾 บันทึกการชำระเงิน</button>` : ''}
         <div class="nav-row"><button class="btn light" onclick="openRooms(openKey)">‹ ห้องพัก</button><button class="btn light" onclick="loadDay(day.date)">รายชื่อลูกค้า</button></div>`;

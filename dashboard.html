@@ -4,16 +4,203 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ระบบบัญชี SN Kohlarn</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <script src="sn-pin.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;700&display=swap');
-        body { font-family: 'Sarabun', sans-serif; background-color: #f1f5f9; }
-        .resort-map { position: relative; width: 100%; max-width: 500px; aspect-ratio: 4 / 5; margin: 0 auto; background-color: #fff; border: 2px solid #e2e8f0; border-radius: 20px; overflow: hidden; }
-        .room-overlay { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; color: white; font-weight: bold; transition: all 0.3s ease; border-radius: 12px; border: 2px solid rgba(255,255,255,0.3); }
-        .room-number { font-size: 1.2rem; }
-        .room-label { font-size: 0.6rem; font-weight: normal; }
+        :root { --ink:#17283d; --navy:#172f48; --muted:#59697c; --cream:#f8f5f0; --edge:#d6d3cc; --line:#e8e1d7; --gold:#b68a4a; --green:#20715b; --blue:#2259a6; --danger:#aa433b; --shadow:0 4px 18px #17283d0a; }
+        * { box-sizing:border-box; }
+        body { margin:0; color:var(--ink); background:var(--cream); font:400 16px/1.5 'Kanit','Noto Sans Thai',Thonburi,sans-serif; font-variant-numeric:tabular-nums; }
+        button, input, select { font:inherit; color:inherit; }
+        button, summary, select { cursor:pointer; }
+        button, a, input, select { touch-action:manipulation; }
+        button:disabled { cursor:default; }
+        :focus-visible { outline:3px solid #b17c31; outline-offset:2px; }
+        ::selection { background:#ffe0a0; color:#312010; }
+        .sn-icon { display:inline-block; flex:none; width:22px; height:22px; vertical-align:middle; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; fill:none; }
+        @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; } }
+
+        .sn-nav { position:fixed; z-index:20; inset:auto 0 0; display:grid; grid-template-columns:repeat(4,minmax(0,145px)); justify-content:center; border-top:1px solid var(--line); background:#fff; box-shadow:0 -5px 22px #17283d06; padding-bottom:env(safe-area-inset-bottom); }
+        .sn-nav a { display:flex; flex-direction:column; align-items:center; justify-content:center; position:relative; min-height:66px; color:var(--muted); gap:3px; text-decoration:none; font-size:12px; font-weight:500; }
+        .sn-nav a[aria-current], .sn-nav a:hover { color:#82591f; }
+        .sn-nav a[aria-current]::before { content:""; position:absolute; inset:-1px auto auto; width:36px; height:3px; background:var(--gold); border-radius:4px; }
+        html { scroll-padding-bottom:calc(84px + env(safe-area-inset-bottom)); }
+        body { padding:0 16px calc(94px + env(safe-area-inset-bottom)); }
+        .sn-head { display:flex; align-items:center; gap:10px; min-height:70px; }
+        .sn-head h1 { margin:0; font-size:22px; font-weight:600; line-height:1.35; }
+        .btn-back-home { display:grid; place-items:center; flex:none; width:44px; height:44px; background:white; border-radius:50%; border:1px solid var(--line); color:var(--navy); }
+        .btn-back-home:hover { border-color:var(--gold); }
+        .sn-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; margin-bottom:16px; border-bottom:1px solid var(--edge); }
+        .sn-tabs button { display:block; min-height:48px; padding:8px 1px 5px; background:none; border:0; border-bottom:3px solid transparent; border-radius:0; color:var(--muted); font-weight:500; font-size:15px; }
+        .sn-tabs button:is(.active,.tab-active) { color:var(--ink); border-color:var(--gold); font-weight:600; }
+        .sn-tabs button:hover { color:var(--ink); }
+        @media (max-width:359px) {
+            body { padding-inline:12px; }
+            .sn-tabs button { font-size:13px; }
+        }
+        .sn-waves { position:absolute; right:0; bottom:8%; width:88%; height:72%; opacity:.14; color:#f5d295; pointer-events:none; }
+        /* คลาสจาก Tailwind และคลาสที่สคริปต์สลับเมื่อเลือกโหมด */
+        .hidden { display:none !important; }
+        .sn-dashboard { max-width:1060px; margin:auto; overflow-wrap:anywhere; }
+        .sn-dashboard :is(button,select,input) { min-height:44px; }
+        .sn-dashboard button { font-weight:500; box-shadow:none; transition:color .15s, background-color .15s; }
+        .sn-dashboard :is(input,select) { min-width:0; max-width:100%; border-radius:11px; background:#faf9f7; border:1px solid var(--edge); font-size:16px; color:var(--ink); }
+        .sn-dashboard :is(input,select):focus { outline:2px solid var(--gold); outline-offset:1px; }
+        .sn-dashboard input::placeholder { color:#637184; }
+        .sn-dashboard .font-bold { font-weight:600; }
+        .sn-dashboard :is(.text-slate-400,.text-slate-500) { color:var(--muted); }
+        .sn-dashboard :is(.text-slate-700,.text-slate-800) { color:var(--ink); }
+        .sn-dashboard .text-emerald-600 { color:var(--green); }
+        .sn-dashboard :is(.text-rose-500,.text-rose-600) { color:var(--danger); }
+        .sn-dashboard .text-amber-600 { color:#99510d; }
+        .sn-dashboard :is(.bg-slate-50,.bg-slate-100) { background:#f8f7f4; }
+        .sn-dashboard .bg-blue-600 { background:var(--navy); color:white; }
+        .sn-dashboard :is(.border-slate-100,.border-slate-200) { border-color:var(--line); }
+        .sn-dashboard .text-xs { font-size:13px; line-height:1.5; }
+        .sn-dashboard h2 { font-size:18px; line-height:1.4; font-weight:600; }
+        .sn-dashboard button:disabled { cursor:default; }
+        .sn-dashboard .sn-tabs button { min-height:48px; }
+        .sn-dashboard .sn-tabs .tab-inactive { font-weight:500; }
+        .sn-dashboard .overflow-x-auto:focus-visible { outline-offset:2px; }
+        .sn-dashboard :is(.overflow-x-auto, .day-report, .income-split) { min-width:0; }
+        .sn-dashboard button:not(.tab-btn):not(:disabled):hover { filter:brightness(.96); }
+        .sn-dashboard .sn-tabs .tab-active { font-weight:600; }
+        #view-finance { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; }
+        .finance-filters { display:flex; flex-direction:column; align-items:center; gap:12px; order:-4; }
+        .month-control { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; max-width:380px; }
+        .month-control button { display:grid; place-items:center; width:44px; border-radius:12px; background:white; }
+        .month-control button:disabled { opacity:.45; }
+        #month-selector { font-size:18px; font-weight:600; padding:6px 12px; border:0; background:transparent; text-align:center; min-width:144px; }
+        .finance-modes { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); width:100%; background:#ebe8e2; border-radius:12px; padding:4px; gap:4px; }
+        .finance-modes button { border-radius:9px; background:none; color:var(--muted); padding:6px 2px; font-size:14px; }
+        .sn-dashboard .finance-modes button.bg-slate-900 { background:white; color:var(--navy); box-shadow:0 1px 4px #17283d0e; }
+        .profit { position:relative; overflow:hidden; order:-3; padding:18px 19px; border-radius:16px; background:linear-gradient(113deg,#192e42,#284c5c); color:white; }
+        .profit > :not(svg) { position:relative; }
+        .profit h2 { font-size:16px; font-weight:500; }
+        .profit .formula { color:#e0edf1; font-size:13px; line-height:1.45; margin-top:4px; }
+        #summary-net-profit { color:#ffe6af; font-weight:600; font-size:clamp(28px,8.8vw,38px); line-height:1.35; margin-top:5px; }
+        .totals { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:16px; border-top:1px solid #ffffff40; padding-top:12px; }
+        .totals p { font-size:14px; }
+        .totals strong { display:block; font-size:clamp(16px,4.5vw,21px); font-weight:600; }
+        .report, #operations-panel > .bg-white, #view-stock > .bg-white, #view-verify > .bg-white, .day-report > div { background:white; box-shadow:var(--shadow); padding:16px; border-radius:16px; border:0; margin:0; min-width:0; }
+        #executive-panel:not(.hidden), #operations-panel:not(.hidden) { display:contents; }
+        .occupancy { order:-2; }
+        .occupancy h2, .amount-row { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+        .occupancy h2 { font-size:16px; }
+        #summary-occupancy { color:var(--green); font-size:23px; }
+        .occupancy progress { appearance:none; width:100%; height:9px; display:block; background:#efeae1; border:0; border-radius:10px; overflow:hidden; margin:10px 0 8px; }
+        .occupancy progress::-webkit-progress-bar { background:#efeae1; }
+        .occupancy progress::-webkit-progress-value { background:var(--green); border-radius:10px; }
+        .occupancy progress::-moz-progress-bar { background:var(--green); border-radius:10px; }
+        .muted, .occupancy p { color:var(--muted); font-size:13px; }
+        .chart-panel { order:-1; }
+        .chart-plot { position:relative; height:clamp(190px,31vw,300px); margin-top:12px; }
+        .report h2 { margin:0; }
+        .report td, .report th { border-color:var(--line); }
+        .amount-row { padding:11px 0; border-bottom:1px solid var(--line); font-size:15px; }
+        .amount-row strong { text-align:right; font-weight:600; }
+        .report .muted { margin-top:10px; }
+        .income-split { display:grid; gap:14px; }
+        .income-split .amount-row:last-child { border:0; padding-bottom:0; }
+        .income-split .amount-row small { color:var(--muted); font-size:13px; }
+        .executive-summary { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; min-width:0; }
+        .executive-summary > div { min-width:0; }
+        .executive-summary .report > p:first-child, .executive-summary .report > div:first-child > p:first-child { font-size:17px; font-weight:600; }
+        .executive-summary .report :is(.text-slate-100,.text-slate-200) { color:var(--ink); }
+        .executive-summary :is(.text-slate-300,.text-slate-400) { color:var(--muted); }
+        .executive-summary .text-emerald-300 { color:var(--green); }
+        .executive-summary .text-amber-300 { color:#99510d; }
+        .executive-summary .text-rose-300 { color:var(--danger); }
+        .executive-summary :is(.bg-blue-500,.bg-emerald-500), #operations-panel .bg-indigo-600 { background:#eaf1fa; color:#1c528a; font-size:14px; border-radius:11px; }
+        .executive-summary .report .price-sample { border-radius:12px; background:var(--cream); padding:12px; }
+        .executive-summary .report .price-sample .text-2xl { font-size:20px; }
+        .executive-summary .report .price-sample > p:first-child { font-size:14px; }
+        .sn-dashboard .overflow-x-auto { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+        .sn-dashboard table { width:100%; font-size:14px; overflow-wrap:normal; }
+        .sn-dashboard :is(td,th) { padding:12px 8px; vertical-align:middle; border-bottom:1px solid var(--line); }
+        .sn-dashboard th { font-size:13px; color:var(--muted); font-weight:500; white-space:nowrap; }
+        .sn-dashboard td:first-child, .sn-dashboard th:first-child { padding-left:0; }
+        .sn-dashboard td:last-child, .sn-dashboard th:last-child { padding-right:0; }
+        .executive-summary td { white-space:nowrap; }
+        #summary-status { font-size:14px; font-weight:500; color:var(--green); }
+        .day-report { display:grid; gap:14px; }
+        .day-report h3 { font-size:18px; font-weight:600; }
+        .day-report > div { padding:16px; }
+        .day-report > div:last-child { text-align:center; }
+        .day-report .space-y-4 > div { padding:14px; gap:8px; flex-wrap:wrap; }
+        .day-report #daily-total { font-size:20px; text-align:right; }
+        #operations-panel .expense-guide { background:#f0f4f7; color:#29455d; padding:16px; font-size:14px; border-radius:16px; }
+        #operations-panel .expense-guide .text-xs { color:#415970; }
+        #operations-panel .grid > div { min-width:0; }
+        #operations-panel #save-expense-btn { background:var(--green); color:white; }
+        #operations-panel button { font-size:14px; border-radius:11px; }
+        #operations-panel .share-qr { color:white; background:var(--navy); box-shadow:none; padding:20px; border-radius:16px; width:100%; }
+        .share-qr #qr-amount { color:#ffe6af; font-size:30px; }
+        .share-qr .text-slate-400 { color:#e0edf1; }
+        #view-stock .section-bar, #view-verify .section-bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; margin-bottom:12px; }
+        .section-bar button { background:#eaf1fa; color:#1c528a; border-radius:10px; padding:6px 12px; font-size:14px; }
+        #stock-alert-box { padding:14px; border-radius:14px; margin:0 0 14px; background:#fbe9e5; border:0; color:var(--danger); }
+        #view-stock td span, #view-verify td span { font-size:13px; }
+        #view-stock td:last-child span { display:inline-block; white-space:nowrap; padding:4px 6px; border-radius:7px; }
+        #view-verify td button { border-radius:10px; font-size:14px; }
+        #view-verify td .bg-amber-500 { background:#99510d; }
+        #view-verify td a { display:inline-flex; align-items:center; min-height:44px; font-size:14px; color:var(--blue); }
+        #view-verify td:nth-child(2) { overflow-wrap:anywhere; }
+        @media (min-width:760px) {
+            .finance-filters { flex-direction:row; justify-content:space-between; }
+            .finance-modes { width:min(56%,420px); }
+            .income-split, .day-report { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; }
+            .income-split { align-items:stretch; }
+            .report, #operations-panel > .bg-white, #view-stock > .bg-white, #view-verify > .bg-white { padding:22px; }
+            .profit { padding:24px; }
+            .profit .sn-waves { width:55%; height:88%; }
+            .profit .totals { max-width:580px; }
+        }
+        @media (max-width:759px) {
+            #view-verify :is(table,tbody) { display:block; }
+            #view-verify thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+            #view-verify tr { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:4px 10px; padding:14px 0; border-bottom:1px solid var(--line); }
+            #view-verify td { padding:0; border:0; overflow-wrap:anywhere; }
+            #view-verify td:is(:first-child,:nth-child(2),:last-child) { grid-column:1 / -1; }
+            #view-verify td:nth-child(2) { font-size:16px; }
+            #view-verify td:last-child { width:100% !important; }
+            #view-verify td:last-child > div { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+            #view-verify td:last-child > div > * { flex:1 1 auto; width:auto; margin:0; }
+            #view-verify td:last-child > div > span { text-align:left; }
+            #view-stock :is(th,td) { font-size:13px; padding:10px 4px; white-space:normal; }
+            #view-stock td:first-child { overflow-wrap:anywhere; }
+            #view-stock td:last-child span { font-size:12px; }
+            #view-stock .section-bar h2, #view-verify .section-bar h2 { font-size:16px; }
+            #stock-alert-box { gap:8px; }
+            #operations-panel table { min-width:510px; }
+        }
+        @media (max-width:359px) {
+            .sn-dashboard .report, #view-stock > .bg-white, #view-verify > .bg-white { padding:12px; }
+            .occupancy h2, .amount-row { font-size:14px; }
+            #summary-occupancy { font-size:20px; }
+            .profit { padding:16px 14px; }
+        }
+        /* ผัง 4:5 ใช้พิกัดบ้านเดิมทั้งสิบหลัง */
+        .resort-map { position:relative; width:100%; max-width:440px; aspect-ratio:4 / 5; margin:12px auto; border-radius:16px; overflow:hidden;
+            background:linear-gradient(90deg, transparent 45.5%, #ead9b9 45.5%, #f7e8c9 50.5%, transparent 50.5%), linear-gradient(115deg,#e4f0d9,#cfe4cf); }
+        .resort-map::before { content:""; position:absolute; inset:auto 0 0; height:17%; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 76' preserveAspectRatio='none'%3E%3Cpath fill='%23f5e5c3' d='M0 6Q92 61 189 29T360 21V76H0Z'/%3E%3Cpath fill='%2388c8c6' stroke='%23fffcf1' stroke-width='4' d='M-3 22Q85 73 189 42T364 37V84H-3Z'/%3E%3Cpath fill='none' stroke='%23c8ebe3' stroke-width='3' d='M0 38Q82 87 189 55T360 51'/%3E%3C/svg%3E") center/100% 100%; }
+        .resort-map .tree { position:absolute; width:8%; aspect-ratio:1; pointer-events:none; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cellipse cx='17' cy='28' rx='11' ry='3' fill='%23779a60' opacity='.28'/%3E%3Cpath d='M20 29Q14 23 15 10' fill='none' stroke='%23a36a31' stroke-width='3'/%3E%3Cpath fill='%23358366' d='M15 12Q5 7 0 15Q6 12 15 13Q2 14 4 26Q9 17 15 14Q27 16 28 25Q30 14 17 12Q26 9 32 14Q29 5 16 11Q20 3 24 2Q16 0 15 11Q9 0 3 6Q8 5 15 12'/%3E%3C/svg%3E") center/contain no-repeat; }
+        .room-overlay { position:absolute; display:flex; flex-direction:column; align-items:center; text-align:center; filter:drop-shadow(0 3px 1px #17283d29); transition:filter .15s; }
+        .room-overlay .roof { width:100%; height:24%; flex:none; background:repeating-linear-gradient(100deg,#ffffff24 0 9px,transparent 9px 12px),var(--roof); clip-path:polygon(0 100%,13% 0,87% 0,100% 100%); border-bottom:3px solid var(--roof); }
+        .room-overlay .body { position:relative; flex:1; width:86%; min-height:0; background:var(--wall); border-radius:0 0 7px 7px; color:var(--room-ink); display:flex; align-items:center; justify-content:center; gap:4px; padding:0 2px 4px; overflow:hidden; }
+        .room-overlay .body::after { content:""; position:absolute; bottom:0; left:50%; transform:translateX(-50%); width:12%; min-width:6px; max-width:14px; height:13%; background:var(--roof); border-radius:3px 3px 0 0; }
+        .room-overlay .no { flex:none; font-size:18px; line-height:1; font-weight:600; }
+        .room-overlay .who { font-size:12px; line-height:1.3; max-width:75%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .room-overlay:is(#room-8,#room-9) .body { flex-direction:column; gap:0; }
+        .room-overlay:is(#room-8,#room-9) .who { max-width:100%; font-size:11px; }
+        .room-overlay.vacant { --wall:#fffdf2; --roof:#317e69; --room-ink:#154c3e; }
+        .room-overlay.occupied { --wall:#d9dfde; --roof:#889597; --room-ink:#475557; }
+        @media (max-width:359px) {
+            .room-overlay .no { font-size:16px; }
+            .room-overlay .who, .room-overlay:is(#room-8,#room-9) .who { font-size:10px; }
+        }
         #room-1 { top: 58%; left: 52%; width: 34%; height: 16%; }
         #room-2 { top: 39%; left: 52%; width: 34%; height: 17%; }
         #room-3 { top: 21%; left: 52%; width: 34%; height: 16%; }
@@ -24,135 +211,92 @@
         #room-8 { top: 19%; left: 27%; width: 17%; height: 13%; }
         #room-9 { top: 19%; left: 5%;  width: 17%; height: 13%; }
         #room-10{ top: 4%;  left: 5%;  width: 44%; height: 13%; }
-        .vacant { background-color: #10b981; } 
-        .occupied { background-color: #f43f5e; box-shadow: inset 0 0 20px rgba(0,0,0,0.2); } 
-        .tab-btn { transition: all 0.3s ease; }
-        .tab-active { background-color: #1e293b; color: white; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); }
-        .tab-inactive { background-color: #e2e8f0; color: #64748b; }
+        .room-overlay.vacant .who::after { content:"ว่าง"; }
+        .room-overlay.occupied .who::after { content:"มีคนพัก"; }
     </style>
 </head>
-<body class="p-4 md:p-8">
-    <div class="max-w-6xl mx-auto bg-white p-6 md:p-10 rounded-[2.5rem] shadow-2xl border border-slate-100 relative">
-        
-        <a href="index.html" class="inline-flex items-center gap-2 bg-slate-100 text-slate-700 px-4 py-2 rounded-xl font-bold hover:bg-slate-200 transition-all text-sm mb-6 md:absolute md:top-8 md:left-8 md:mb-0 decoration-none">
-            🔙 กลับหน้าแรก
-        </a>
-
-        <header class="text-center mb-8 mt-4 md:mt-0">
-            <img src="https://i.postimg.cc/zDw9HWXS/IMG-5036.jpg" alt="SN Kohlarn Logo" style="width: 120px; margin: 0 auto 15px auto; display: block; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.05);">
-            <h1 class="text-3xl font-bold text-slate-800">📊 SN Kohlarn Dashboard</h1>
+<body>
+    <main class="sn-dashboard">
+        <header class="sn-head">
+            <a href="index.html" class="btn-back-home" aria-label="กลับหน้าหลัก"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></a>
+            <h1>บัญชีและสต๊อก</h1>
         </header>
 
-        <div class="flex flex-wrap justify-center gap-3 mb-8">
-            <button id="btn-finance" onclick="switchTab('finance')" class="tab-btn tab-active px-6 py-3 rounded-2xl font-bold flex items-center gap-2">
-                💰 ระบบรายได้
-            </button>
-            <button id="btn-stock" onclick="switchTab('stock')" class="tab-btn tab-inactive px-6 py-3 rounded-2xl font-bold flex items-center gap-2">
-                📦 เช็คสต๊อก
-            </button>
-            <button id="btn-verify" onclick="switchTab('verify')" class="tab-btn tab-inactive px-6 py-3 rounded-2xl font-bold flex items-center gap-2">
-                🔔 ตรวจสอบการโอน
-            </button>
+        <div class="sn-tabs">
+            <button id="btn-finance" onclick="switchTab('finance')" class="tab-btn tab-active">การเงิน</button>
+            <button id="btn-stock" onclick="switchTab('stock')" class="tab-btn tab-inactive">สต๊อก</button>
+            <button id="btn-verify" onclick="switchTab('verify')" class="tab-btn tab-inactive">ตรวจสลิป</button>
         </div>
 
         <!-- หน้าต่างที่ 1: ระบบรายได้ -->
         <div id="view-finance">
-            <div class="text-center mb-10">
-                <div class="flex items-center justify-center gap-3">
-                    <label class="font-bold text-slate-600">ดูข้อมูลเดือน:</label>
-                    <select id="month-selector" onchange="changeMonth()" class="p-2 border-2 border-slate-200 rounded-xl font-bold text-slate-700 bg-slate-50 outline-none"></select>
+            <div class="finance-filters">
+                <div class="month-control">
+                    <button type="button" data-month-step="-1" aria-label="เดือนก่อน" disabled><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+                    <select id="month-selector" onchange="changeMonth()" aria-label="ดูข้อมูลเดือน"></select>
+                    <button type="button" data-month-step="1" aria-label="เดือนถัดไป" disabled><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
                 </div>
-                <div class="mt-5 flex flex-wrap justify-center gap-3">
-                    <button id="finance-mode-all" onclick="setFinanceMode('all')" class="bg-slate-900 text-white px-5 py-2 rounded-2xl text-sm font-bold shadow-md">ภาพรวมทั้งหมด</button>
-                    <button id="finance-mode-executive" onclick="setFinanceMode('executive')" class="bg-slate-100 text-slate-600 px-5 py-2 rounded-2xl text-sm font-bold hover:bg-slate-200">โหมดผู้บริหาร</button>
-                    <button id="finance-mode-detail" onclick="setFinanceMode('detail')" class="bg-slate-100 text-slate-600 px-5 py-2 rounded-2xl text-sm font-bold hover:bg-slate-200">โหมดรายละเอียด</button>
-                </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
-                <div class="bg-blue-600 p-6 rounded-3xl text-white shadow-lg">
-                    <p class="text-blue-100 text-xs font-bold uppercase">1. รายได้รวม (ก่อนหัก)</p>
-                    <p id="total-income" class="text-3xl font-bold mt-1">0 ฿</p>
-                </div>
-                <div class="bg-amber-400 p-6 rounded-3xl text-white shadow-lg">
-                    <p class="text-amber-100 text-xs font-bold uppercase">2. หักค่าไฟ</p>
-                    <p id="total-electricity" class="text-3xl font-bold mt-1">0 ฿</p>
-                </div>
-                <div class="bg-rose-500 p-6 rounded-3xl text-white shadow-lg">
-                    <p class="text-rose-100 text-xs font-bold uppercase">3. หักค่าคนงาน/ทิป</p>
-                    <p id="total-expenses" class="text-3xl font-bold mt-1">0 ฿</p>
-                </div>
-                <div class="bg-emerald-600 p-6 rounded-3xl text-white shadow-lg border-b-8 border-emerald-800">
-                    <p class="text-emerald-100 text-xs font-bold uppercase">4. ส่วนแบ่ง 30% (สุทธิ)</p>
-                    <p id="share-amount" class="text-3xl font-bold mt-1">0 ฿</p>
+                <div class="finance-modes">
+                    <button id="finance-mode-all" onclick="setFinanceMode('all')" class="bg-slate-900">ภาพรวม</button>
+                    <button id="finance-mode-executive" onclick="setFinanceMode('executive')">ผู้บริหาร</button>
+                    <button id="finance-mode-detail" onclick="setFinanceMode('detail')">รายละเอียด</button>
                 </div>
             </div>
 
-            <!-- วิธีชำระค่าห้องหน้างาน (คอลัมน์ "วิธีชำระหน้างาน" ใน public_finance ; บันทึกจากเมนู 💳 ชำระเงินค่าห้อง) -->
-            <div class="mb-10 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
-                <p class="text-slate-500 text-xs font-bold uppercase mb-3">💳 รับเงินค่าห้องหน้างาน (เดือนนี้)</p>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div class="bg-emerald-50 rounded-2xl p-4"><p class="text-emerald-700 text-sm font-bold">💵 เงินสด</p><p id="pay-cash" class="text-2xl font-bold text-emerald-700 mt-1">0 ฿</p><p id="pay-cash-n" class="text-xs text-emerald-700/70"></p></div>
-                    <div class="bg-blue-50 rounded-2xl p-4"><p class="text-blue-700 text-sm font-bold">📱 โอน/QR</p><p id="pay-qr" class="text-2xl font-bold text-blue-700 mt-1">0 ฿</p><p id="pay-qr-n" class="text-xs text-blue-700/70"></p></div>
-                    <div class="bg-slate-50 rounded-2xl p-4"><p class="text-slate-500 text-sm font-bold">⏳ ยังไม่ระบุวิธีชำระ</p><p id="pay-none" class="text-2xl font-bold text-slate-600 mt-1">0 ฿</p><p class="text-xs text-slate-400">รวมบิลที่โอนมัดจำ/โอนเต็มผ่านสลิป</p></div>
+            <section class="profit">
+                <svg aria-hidden="true" class="sn-waves" viewBox="0 0 360 100" preserveAspectRatio="none" fill="none" stroke="currentColor">
+                <path id="curve" d="M-10 4C116 12 141 123 371 17"/>
+                <g id="tide"><use href="#curve" y="4"/><use href="#curve" y="8"/><use href="#curve" y="12"/><use href="#curve" y="16"/></g>
+                <use href="#tide" y="16"/><use href="#tide" y="32"/><use href="#tide" y="48"/>
+            </svg>
+                <h2>กำไรหลังหักค่าใช้จ่ายทั้งหมด</h2>
+                <p id="summary-net-profit">0 ฿</p>
+                <p class="formula">รายได้ − ค่าไฟ − คนงาน/ทิป − ค่าใช้จ่ายอื่น</p>
+                <div class="totals">
+                    <p>รายได้รวม<strong id="total-income">0 ฿</strong></p>
+                    <p>ค่าใช้จ่ายรวม<strong id="summary-expense-total">0 ฿</strong></p>
                 </div>
+            </section>
+
+            <div class="income-split">
+                <section class="report">
+                    <h2>ส่วนแบ่งรายได้</h2>
+                    <p class="amount-row">หักค่าไฟ <strong id="total-electricity">0 ฿</strong></p>
+                    <p class="amount-row">หักค่าคนงานและทิป <strong id="total-expenses">0 ฿</strong></p>
+                    <p class="amount-row">ส่วนแบ่ง 30% <strong id="share-amount">0 ฿</strong></p>
+                    <p class="muted">ฐานส่วนแบ่ง = รายได้ − ค่าไฟ − คนงานและทิป<br>ค่าใช้จ่ายอื่นหักเฉพาะตอนคิดกำไร</p>
+                </section>
+                <section class="report">
+                    <h2>รับเงินค่าห้องหน้างาน</h2>
+                    <p class="amount-row"><span>เงินสด <small id="pay-cash-n"></small></span><strong id="pay-cash">0 ฿</strong></p>
+                    <p class="amount-row"><span>โอน/QR <small id="pay-qr-n"></small></span><strong id="pay-qr">0 ฿</strong></p>
+                    <p class="amount-row">ยังไม่ระบุวิธีชำระ <strong id="pay-none">0 ฿</strong></p>
+                    <p class="muted">รวมบิลที่โอนมัดจำหรือโอนเต็มผ่านสลิป</p>
+                </section>
             </div>
 
-            <div id="executive-panel" class="mb-10 bg-slate-900 text-white p-6 md:p-8 rounded-[2rem] shadow-xl">
-                <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-6">
-                    <div>
-                        <p class="text-slate-400 text-xs font-bold uppercase tracking-widest">Executive Summary</p>
-                        <h2 class="text-2xl font-bold">สรุปผู้บริหารประจำเดือน</h2>
+            <div id="executive-panel">
+                <section class="report occupancy">
+                    <h2>อัตราเข้าพักโดยประมาณ <strong id="summary-occupancy">0%</strong></h2>
+                    <progress max="100" value="0" aria-label="อัตราเข้าพักโดยประมาณ"></progress>
+                    <p><span id="summary-room-nights">0</span> ห้อง-คืน · เฉลี่ย <span id="summary-income-per-night">0 ฿</span> / ห้อง-คืน</p>
+                    <p>คิดจาก 10 ห้อง × จำนวนวันทั้งเดือน</p>
+                </section>
+                <div class="executive-summary">
+                <section class="report">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <h2>สรุปผู้บริหารประจำเดือน</h2>
+                        <p id="summary-status">รอโหลดข้อมูล</p>
                     </div>
-                    <div class="flex flex-col sm:flex-row sm:items-center gap-3">
-                        <p id="summary-status" class="bg-white/10 px-4 py-2 rounded-2xl text-sm font-bold text-slate-200">รอโหลดข้อมูล</p>
-                        <button onclick="copyExecutiveSummary()" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-2xl text-xs font-bold shadow-md transition-all">
-                            คัดลอกสรุปผู้บริหาร
-                        </button>
-                    </div>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div class="bg-white/10 p-5 rounded-3xl">
-                        <p class="text-slate-300 text-xs font-bold">กำไรหลังหักค่าใช้จ่ายทั้งหมด</p>
-                        <p id="summary-net-profit" class="text-2xl font-bold mt-1 text-emerald-300">0 ฿</p>
-                        <p class="text-slate-400 text-[10px] mt-1">รายได้ − ค่าไฟ − คนงาน/ทิป − ค่าใช้จ่ายอื่น</p>
-                    </div>
-                    <div class="bg-white/10 p-5 rounded-3xl">
-                        <p class="text-slate-300 text-xs font-bold">ส่วนแบ่ง 30%</p>
-                        <p id="summary-owner-share" class="text-2xl font-bold mt-1 text-amber-300">0 ฿</p>
-                        <p class="text-slate-400 text-[10px] mt-1">ฐาน: รายได้ − ค่าไฟ − คนงาน/ทิป</p>
-                    </div>
-                    <div class="bg-white/10 p-5 rounded-3xl">
-                        <p class="text-slate-300 text-xs font-bold">ยอดคงเหลือ 70%</p>
-                        <p id="summary-business-share" class="text-2xl font-bold mt-1 text-blue-300">0 ฿</p>
-                        <p class="text-slate-400 text-[10px] mt-1">ฐานเดียวกับส่วนแบ่ง 30%</p>
-                    </div>
-                    <div class="bg-white/10 p-5 rounded-3xl">
-                        <p class="text-slate-300 text-xs font-bold">อัตราเข้าพักโดยประมาณ</p>
-                        <p id="summary-occupancy" class="text-2xl font-bold mt-1 text-rose-300">0%</p>
-                    </div>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
-                    <div class="bg-white/10 p-5 rounded-3xl">
-                        <p class="text-slate-300 text-xs font-bold">จำนวนห้อง-คืน</p>
-                        <p id="summary-room-nights" class="text-2xl font-bold mt-1 text-white">0</p>
-                    </div>
-                    <div class="bg-white/10 p-5 rounded-3xl">
-                        <p class="text-slate-300 text-xs font-bold">รายได้เฉลี่ยต่อห้อง-คืน</p>
-                        <p id="summary-income-per-night" class="text-2xl font-bold mt-1 text-emerald-300">0 ฿</p>
-                    </div>
-                    <div class="bg-white/10 p-5 rounded-3xl">
-                        <p class="text-slate-300 text-xs font-bold">ค่าไฟต่อห้อง-คืน</p>
-                        <p id="summary-electric-per-night" class="text-2xl font-bold mt-1 text-amber-300">0 ฿</p>
-                    </div>
-                    <div class="bg-white/10 p-5 rounded-3xl">
-                        <p class="text-slate-300 text-xs font-bold">ค่าใช้จ่ายต่อห้อง-คืน</p>
-                        <p id="summary-expense-per-night" class="text-2xl font-bold mt-1 text-rose-300">0 ฿</p>
-                    </div>
-                </div>
-                <p id="summary-note" class="mt-5 text-sm text-slate-300 leading-relaxed">เมื่อเลือกเดือน ระบบจะสรุปภาพรวมให้ทันที</p>
-                <p id="copy-summary-status" class="mt-3 text-xs text-blue-300 font-bold hidden">คัดลอกสรุปแล้ว</p>
-                <div class="mt-4 bg-white/10 border border-white/10 rounded-3xl p-5">
+                    <p class="amount-row">ส่วนแบ่ง 30% <strong id="summary-owner-share">0 ฿</strong></p>
+                    <p class="amount-row">ยอดคงเหลือ 70% <strong id="summary-business-share">0 ฿</strong></p>
+                    <p class="amount-row">ค่าไฟต่อห้อง-คืน <strong id="summary-electric-per-night">0 ฿</strong></p>
+                    <p class="amount-row">ค่าใช้จ่ายต่อห้อง-คืน <strong id="summary-expense-per-night">0 ฿</strong></p>
+                    <p id="summary-note" class="muted">เมื่อเลือกเดือน ระบบจะสรุปภาพรวมให้ทันที</p>
+                    <button onclick="copyExecutiveSummary()" class="mt-4 bg-blue-500 px-4 py-2 w-full">คัดลอกสรุปผู้บริหาร</button>
+                    <p id="copy-summary-status" class="mt-3 text-xs text-blue-700 font-bold hidden">คัดลอกสรุปแล้ว</p>
+                </section>
+                <div class="report">
                     <p id="month-comparison-title" class="font-bold text-sm mb-4 text-slate-100">เทียบเดือนก่อน</p>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse text-sm">
@@ -171,7 +315,7 @@
                     </div>
                     <p id="month-comparison-note" class="mt-3 text-xs text-slate-400">ช่วยดูแนวโน้มรายได้ ค่าไฟ ค่าแรง และจำนวนห้อง-คืนจากเดือนก่อน</p>
                 </div>
-                <div class="mt-4 bg-white/10 border border-white/10 rounded-3xl p-5">
+                <div class="report">
                     <p class="font-bold text-sm mb-4 text-slate-100">แยกค่าใช้จ่ายที่บันทึกไว้</p>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse text-sm">
@@ -189,39 +333,39 @@
                     </div>
                     <p id="expense-breakdown-note" class="mt-3 text-xs text-slate-400">ค่าอื่น ๆ แสดงเพื่อให้ผู้บริหารตรวจควบคุมก่อน โดยยังไม่เปลี่ยนสูตรส่วนแบ่งเดิม</p>
                 </div>
-                <div class="mt-5 grid grid-cols-1 lg:grid-cols-2 gap-4">
-                    <div class="bg-white/10 border border-white/10 rounded-3xl p-5">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <div class="report">
                         <p class="font-bold text-sm mb-3 text-slate-100">สัญญาณเตือนผู้บริหาร</p>
                         <div id="summary-alerts" class="space-y-2 text-sm text-slate-200">
                             <p>รอโหลดข้อมูล</p>
                         </div>
                     </div>
-                    <div class="bg-white/10 border border-white/10 rounded-3xl p-5">
+                    <div class="report">
                         <p class="font-bold text-sm mb-3 text-slate-100">คำแนะนำเบื้องต้น</p>
                         <div id="summary-recommendations" class="space-y-2 text-sm text-slate-200">
                             <p>รอโหลดข้อมูล</p>
                         </div>
                     </div>
                 </div>
-                <div class="mt-4 bg-white/10 border border-white/10 rounded-3xl p-5">
+                <div class="report">
                     <p class="font-bold text-sm mb-4 text-slate-100">แนะนำราคาขั้นต้น</p>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <div class="bg-black/20 rounded-2xl p-4">
+                        <div class="price-sample">
                             <p class="text-slate-300 text-xs font-bold">วันธรรมดา</p>
                             <p id="price-weekday" class="text-2xl font-bold text-emerald-300 mt-1">0 ฿</p>
                         </div>
-                        <div class="bg-black/20 rounded-2xl p-4">
+                        <div class="price-sample">
                             <p class="text-slate-300 text-xs font-bold">ศุกร์-เสาร์</p>
                             <p id="price-weekend" class="text-2xl font-bold text-amber-300 mt-1">0 ฿</p>
                         </div>
-                        <div class="bg-black/20 rounded-2xl p-4">
+                        <div class="price-sample">
                             <p class="text-slate-300 text-xs font-bold">วันหยุดยาว</p>
                             <p id="price-holiday" class="text-2xl font-bold text-rose-300 mt-1">0 ฿</p>
                         </div>
                     </div>
                     <p id="price-reason" class="mt-4 text-sm text-slate-300 leading-relaxed">รอโหลดข้อมูล</p>
                 </div>
-                <div class="mt-4 bg-white/10 border border-white/10 rounded-3xl p-5">
+                <div class="report">
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
                         <p class="font-bold text-sm text-slate-100">แนะนำราคาตามประเภทห้อง</p>
                         <button onclick="copyPriceGuide()" class="bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2 rounded-2xl text-xs font-bold shadow-md transition-all">
@@ -246,10 +390,11 @@
                     <p id="copy-price-status" class="mt-3 text-xs text-emerald-300 font-bold hidden">คัดลอกแล้ว</p>
                     <p class="mt-4 text-xs text-slate-400">อ้างอิงสัดส่วนราคาจากระบบจอง: Standard, Family, Deluxe Twin Bed และ Jacuzzi</p>
                 </div>
+                </div>
             </div>
 
             <div id="operations-panel">
-            <div class="mb-10 bg-indigo-50 border border-indigo-100 p-5 rounded-3xl text-sm text-indigo-900">
+            <div class="expense-guide">
                 <p class="font-bold mb-2">วิธีเพิ่มค่าใช้จ่ายใน Google Sheet</p>
                 <p>เลือกวันที่ หมวดค่าใช้จ่าย ใส่ยอดเงิน แล้วกรอก PIN แอดมินเพื่อบันทึกเข้า Google Sheet ได้โดยตรง หรือกดคัดลอกสำรองไปวางเองได้</p>
                 <p class="mt-2">ระบบจะบันทึกลงช่อง <span class="font-bold">หมายเหตุ</span> เช่น <span class="font-bold">ค่าไฟ 5200</span>, <span class="font-bold">คนงาน 3000</span>, <span class="font-bold">ทิป 500</span> และ AI จะอ่านแยกตามคำหน้าตัวเลข</p>
@@ -259,7 +404,6 @@
             <div class="mb-10 bg-white border border-slate-200 rounded-3xl p-6 shadow-sm">
                 <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-5">
                     <div>
-                        <p class="text-slate-400 text-xs font-bold uppercase">Expense Helper</p>
                         <h2 class="text-xl font-bold text-slate-700">ตัวช่วยสร้างข้อความค่าใช้จ่าย</h2>
                     </div>
                     <div class="flex flex-col sm:flex-row gap-2">
@@ -276,11 +420,11 @@
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
                     <div>
-                        <label class="block text-xs font-bold text-slate-500 mb-2">วันที่ใช้บันทึก</label>
+                        <label for="expense-date" class="block text-xs font-bold text-slate-500 mb-2">วันที่ใช้บันทึก</label>
                         <input type="date" id="expense-date" class="w-full p-3 border border-slate-200 rounded-2xl bg-slate-50 text-slate-700" onchange="buildExpenseNote()">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-500 mb-2">หมวดค่าใช้จ่าย</label>
+                        <label for="expense-category" class="block text-xs font-bold text-slate-500 mb-2">หมวดค่าใช้จ่าย</label>
                         <select id="expense-category" class="w-full p-3 border border-slate-200 rounded-2xl bg-slate-50 text-slate-700" onchange="buildExpenseNote()">
                             <option value="ค่าไฟ">ค่าไฟ</option>
                             <option value="คนงาน">คนงาน</option>
@@ -292,15 +436,15 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-500 mb-2">ยอดเงิน</label>
+                        <label for="expense-amount" class="block text-xs font-bold text-slate-500 mb-2">ยอดเงิน</label>
                         <input type="number" id="expense-amount" class="w-full p-3 border border-slate-200 rounded-2xl bg-slate-50 text-slate-700" placeholder="เช่น 5200" oninput="buildExpenseNote()" onkeydown="handleExpenseHelperKeydown(event, 'expense-extra')">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-500 mb-2">รายละเอียดเพิ่ม</label>
+                        <label for="expense-extra" class="block text-xs font-bold text-slate-500 mb-2">รายละเอียดเพิ่ม</label>
                         <input type="text" id="expense-extra" class="w-full p-3 border border-slate-200 rounded-2xl bg-slate-50 text-slate-700" placeholder="ไม่บังคับ" oninput="buildExpenseNote()" onkeydown="handleExpenseHelperKeydown(event, 'expense-pin')">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-500 mb-2">PIN แอดมิน</label>
+                        <label for="expense-pin" class="block text-xs font-bold text-slate-500 mb-2">PIN แอดมิน</label>
                         <input type="password" id="expense-pin" class="w-full p-3 border border-slate-200 rounded-2xl bg-slate-50 text-slate-700" placeholder="PIN เดียวกับ AI" onkeydown="handleExpenseHelperKeydown(event)">
                     </div>
                 </div>
@@ -317,18 +461,17 @@
             <div class="mb-10 bg-white border border-slate-200 rounded-3xl p-6 shadow-sm">
                 <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-5">
                     <div>
-                        <p class="text-slate-400 text-xs font-bold uppercase">Expense History</p>
                         <h2 class="text-xl font-bold text-slate-700">ประวัติค่าใช้จ่ายล่าสุด</h2>
                     </div>
                     <p id="expense-history-summary" class="text-xs font-bold text-slate-400">กำลังเตรียมข้อมูล...</p>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-5">
                     <div>
-                        <label class="block text-xs font-bold text-slate-500 mb-2">กรองตามวันที่</label>
+                        <label for="expense-history-date" class="block text-xs font-bold text-slate-500 mb-2">กรองตามวันที่</label>
                         <input type="date" id="expense-history-date" class="w-full p-3 border border-slate-200 rounded-2xl bg-slate-50 text-slate-700">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-500 mb-2">กรองตามหมวด</label>
+                        <label for="expense-history-category" class="block text-xs font-bold text-slate-500 mb-2">กรองตามหมวด</label>
                         <select id="expense-history-category" class="w-full p-3 border border-slate-200 rounded-2xl bg-slate-50 text-slate-700">
                             <option value="">ทุกหมวด</option>
                             <option value="ค่าไฟ">ค่าไฟ</option>
@@ -341,7 +484,7 @@
                         </select>
                     </div>
                     <div class="md:col-span-2">
-                        <label class="block text-xs font-bold text-slate-500 mb-2">ค้นหาจากรายละเอียด/หมายเหตุ</label>
+                        <label for="expense-history-search" class="block text-xs font-bold text-slate-500 mb-2">ค้นหาจากรายละเอียด/หมายเหตุ</label>
                         <input type="text" id="expense-history-search" class="w-full p-3 border border-slate-200 rounded-2xl bg-slate-50 text-slate-700" placeholder="เช่น ค่าไฟ มิเตอร์ ช่าง ซักผ้า">
                     </div>
                 </div>
@@ -364,15 +507,16 @@
                 <p class="mt-3 text-xs text-slate-400">จะแสดงล่าสุด 20 รายการก่อน ถ้ากรองหรือค้นหาแล้วระบบจะขยายผลลัพธ์ให้มากขึ้นอัตโนมัติ</p>
             </div>
 
-            <div class="mb-12 bg-slate-50 p-6 rounded-3xl border border-slate-200">
-                <h2 class="text-lg font-bold mb-4 text-slate-700">📈 ผลประกอบการรายวัน</h2>
-                <canvas id="monthlyChart" height="100"></canvas>
+            <div class="report chart-panel">
+                <h2>ผลประกอบการรายวัน</h2>
+                <p class="muted">รายได้ (บาท)</p>
+                <div class="chart-plot"><canvas id="monthlyChart" height="100" aria-label="รายได้รายวัน หน่วยบาท" role="img"></canvas></div>
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-10 items-start mb-10">
+            <div class="day-report">
                 <div class="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm">
-                    <h2 class="text-xl font-bold mb-6 text-slate-700">🔍 รายละเอียดรายวัน</h2>
-                    <input type="date" id="date-select" class="w-full p-4 border-2 border-blue-100 rounded-2xl bg-blue-50 font-bold text-blue-800 outline-none mb-6" onchange="updateDailyView()">
+                    <h2 class="text-xl font-bold mb-6 text-slate-700">รายละเอียดรายวัน</h2>
+                    <input type="date" id="date-select" aria-label="วันที่แสดงผังห้อง" class="w-full p-4 border-2 border-blue-100 rounded-2xl bg-blue-50 font-bold text-blue-800 outline-none mb-6" onchange="updateDailyView()">
                     <div class="space-y-4">
                         <div class="flex justify-between items-center p-5 bg-slate-50 rounded-2xl">
                             <span class="text-slate-500">สถานะ:</span>
@@ -385,28 +529,36 @@
                     </div>
                 </div>
                 <div class="text-center">
-                    <h3 class="font-bold text-slate-400 mb-4 uppercase text-xs">แผนผังห้องพัก</h3>
-                    <div class="resort-map shadow-inner">
-                        <div id="room-1" class="room-overlay vacant"><span class="room-label">R</span><span class="room-number">1</span></div>
-                        <div id="room-2" class="room-overlay vacant"><span class="room-label">R</span><span class="room-number">2</span></div>
-                        <div id="room-3" class="room-overlay vacant"><span class="room-label">R</span><span class="room-number">3</span></div>
-                        <div id="room-4" class="room-overlay vacant"><span class="room-label">R</span><span class="room-number">4</span></div>
-                        <div id="room-5" class="room-overlay vacant"><span class="room-label">R</span><span class="room-number">5</span></div>
-                        <div id="room-6" class="room-overlay vacant"><span class="room-label">R</span><span class="room-number">6</span></div>
-                        <div id="room-7" class="room-overlay vacant"><span class="room-label">R</span><span class="room-number">7</span></div>
-                        <div id="room-8" class="room-overlay vacant"><span class="room-label">R</span><span class="room-number">8</span></div>
-                        <div id="room-9" class="room-overlay vacant"><span class="room-label">R</span><span class="room-number">9</span></div>
-                        <div id="room-10" class="room-overlay vacant"><span class="room-label">R</span><span class="room-number">10</span></div>
+                    <h3>แผนผังห้องพัก</h3>
+                    <div class="resort-map">
+                        <span class="tree" style="left:86%;top:9%;" aria-hidden="true"></span>
+                        <span class="tree" style="left:90%;top:26%;" aria-hidden="true"></span>
+                        <span class="tree" style="left:62%;top:78%;" aria-hidden="true"></span>
+                        <span class="tree" style="left:80%;top:84%;" aria-hidden="true"></span>
+                        <span class="tree" style="left:16%;top:84%;" aria-hidden="true"></span>
+                        <span class="tree" style="left:38%;top:88%;" aria-hidden="true"></span>
+                        <span class="tree" style="left:89%;top:48%;" aria-hidden="true"></span>
+                        <span class="tree" style="left:88%;top:66%;" aria-hidden="true"></span>
+                        <div id="room-1" class="room-overlay vacant"><div class="roof"></div><div class="body"><span class="room-number no" aria-label="ห้อง 1">1</span><span class="room-label who"></span></div></div>
+                        <div id="room-2" class="room-overlay vacant"><div class="roof"></div><div class="body"><span class="room-number no" aria-label="ห้อง 2">2</span><span class="room-label who"></span></div></div>
+                        <div id="room-3" class="room-overlay vacant"><div class="roof"></div><div class="body"><span class="room-number no" aria-label="ห้อง 3">3</span><span class="room-label who"></span></div></div>
+                        <div id="room-4" class="room-overlay vacant"><div class="roof"></div><div class="body"><span class="room-number no" aria-label="ห้อง 4">4</span><span class="room-label who"></span></div></div>
+                        <div id="room-5" class="room-overlay vacant"><div class="roof"></div><div class="body"><span class="room-number no" aria-label="ห้อง 5">5</span><span class="room-label who"></span></div></div>
+                        <div id="room-6" class="room-overlay vacant"><div class="roof"></div><div class="body"><span class="room-number no" aria-label="ห้อง 6">6</span><span class="room-label who"></span></div></div>
+                        <div id="room-7" class="room-overlay vacant"><div class="roof"></div><div class="body"><span class="room-number no" aria-label="ห้อง 7">7</span><span class="room-label who"></span></div></div>
+                        <div id="room-8" class="room-overlay vacant"><div class="roof"></div><div class="body"><span class="room-number no" aria-label="ห้อง 8">8</span><span class="room-label who"></span></div></div>
+                        <div id="room-9" class="room-overlay vacant"><div class="roof"></div><div class="body"><span class="room-number no" aria-label="ห้อง 9">9</span><span class="room-label who"></span></div></div>
+                        <div id="room-10" class="room-overlay vacant"><div class="roof"></div><div class="body"><span class="room-number no" aria-label="ห้อง 10">10</span><span class="room-label who"></span></div></div>
                     </div>
                 </div>
             </div>
 
-            <div class="bg-slate-900 p-8 rounded-[2.5rem] text-center text-white max-w-sm mx-auto shadow-2xl">
+            <div class="share-qr text-center text-white max-w-sm mx-auto">
                 <h2 class="text-lg font-bold mb-4 uppercase tracking-widest">ชำระยอดส่วนแบ่ง 30%</h2>
                 <div class="bg-white p-3 rounded-2xl inline-block mb-4">
-                    <img src="https://i.postimg.cc/QMvzFd8d/IMG-1752.jpg" alt="QR Code" class="w-48 h-48 object-contain">
+                    <img src="https://i.postimg.cc/QMvzFd8d/IMG-1752.jpg" alt="QR สำหรับชำระส่วนแบ่ง" loading="lazy" class="w-48 h-48 object-contain">
                 </div>
-                <p class="text-slate-400 text-xs mb-1">ยอดที่ต้องโอน (หลังหักค่าใช้จ่าย):</p>
+                <p class="text-slate-400 text-xs mb-1">ยอดที่ต้องโอนจากฐานส่วนแบ่ง</p>
                 <p id="qr-amount" class="text-4xl font-bold text-emerald-400">0 ฿</p>
             </div>
             </div>
@@ -423,9 +575,9 @@
             </div>
 
             <div class="bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-sm">
-                <div class="bg-slate-50 p-4 border-b border-slate-200 flex justify-between items-center">
+                <div class="section-bar">
                     <h2 class="font-bold text-slate-700">รายการของใช้สิ้นเปลือง</h2>
-                    <button onclick="refreshStock()" class="text-xs text-blue-600 bg-blue-50 px-3 py-1 rounded-full font-bold hover:bg-blue-100">🔄 โหลดข้อมูลล่าสุด</button>
+                    <button onclick="refreshStock()" class="text-xs text-blue-600 bg-blue-50 px-3 py-1 rounded-full font-bold hover:bg-blue-100">โหลดข้อมูลล่าสุด</button>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left border-collapse">
@@ -448,9 +600,9 @@
         <!-- หน้าต่างที่ 3: ระบบตรวจสอบการโอน -->
         <div id="view-verify" class="hidden">
             <div class="bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-sm">
-                <div class="bg-slate-50 p-4 border-b border-slate-200 flex justify-between items-center">
-                    <h2 class="font-bold text-slate-700">รายการแจ้งโอน & ประวัติสลิป</h2>
-                    <button onclick="loadPendingOrders()" class="text-xs text-blue-600 bg-blue-50 px-3 py-1 rounded-full font-bold hover:bg-blue-100">🔄 ดึงข้อมูลล่าสุด</button>
+                <div class="section-bar">
+                    <h2 class="font-bold text-slate-700">รายการโอนและประวัติสลิป</h2>
+                    <button onclick="loadPendingOrders()" class="text-xs text-blue-600 bg-blue-50 px-3 py-1 rounded-full font-bold hover:bg-blue-100">ดึงข้อมูลล่าสุด</button>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left border-collapse">
@@ -470,13 +622,19 @@
                 </div>
                 <div id="load-more-container" class="bg-slate-50 p-4 text-center border-t border-slate-200">
                     <button onclick="loadPendingOrders('all')" class="bg-white border border-slate-300 text-slate-600 px-6 py-2 rounded-xl text-sm font-bold hover:bg-slate-100 shadow-sm transition-all">
-                        📂 โหลดประวัติย้อนหลังทั้งหมด
+                        โหลดประวัติย้อนหลังทั้งหมด
                     </button>
                 </div>
             </div>
         </div>
 
-    </div>
+    </main>
+    <nav class="sn-nav" aria-label="เมนูหลัก">
+        <a href="index.html"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 3l9 7v11h-6v-7H9v7H3Z"/></svg>หน้าหลัก</a>
+        <a href="booking.html"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2Zm2-3v6m10-6v6M3 10h18m-13 5 3 3 5-5"/></svg>จองห้อง</a>
+        <a href="payment.html"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8V5a2 2 0 0 0-2-2L5 5Q3 5 3 7v12q0 2 2 2h14q2 0 2-2V9q0-2-2-2H4m17 5h-5a2 2 0 0 0 0 5h5"/></svg>รับชำระ</a>
+        <a href="dashboard.html" aria-current="page"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 16v-4m5 4V8m5 8V5"/></svg>บัญชี</a>
+    </nav>
 
     <script>
         const BACKEND_URL = "https://script.google.com/macros/s/AKfycbyLFO7dgjgdeDY5ETh7B_mV-bJG8T_tHnw-a41sOTfw9EKCoknUv2MJ2CP9yVJtL9CbfA/exec";
@@ -616,7 +774,7 @@
                 // ปรับให้ใช้ fetch แบบเดียวกับหน้าแรกเพื่อป้องกัน Error HTML Response
                 // รายการแจ้งโอนมีข้อมูลลูกค้า → POST + PIN แอดมิน (ไม่ใส่ PIN ใน URL)
                 let pin = sessionStorage.getItem('slipAdminPin');
-                if (!pin) { pin = (prompt('กรอก PIN แอดมินเพื่อดูรายการแจ้งโอน') || '').trim(); if (pin) sessionStorage.setItem('slipAdminPin', pin); }
+                if (!pin) pin = await askAdminPin('กรอก PIN แอดมินเพื่อดูรายการแจ้งโอน');
                 if (!pin) { tbody.innerHTML = pendingPinRow('ต้องใส่ PIN แอดมินเพื่อดูรายการแจ้งโอน'); loadMoreBtn.style.display = 'none'; return; }
                 const response = await fetch(BACKEND_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'getPending', data: { adminPin: pin } }) });
                 
@@ -626,7 +784,7 @@
                     const res = await response.json();
                     
                     if (res.code === 'UNAUTHORIZED' || res.code === 'LOCKED') {
-                        if (res.code === 'UNAUTHORIZED') sessionStorage.removeItem('slipAdminPin');
+                        if (res.code === 'UNAUTHORIZED') dropAdminPin();
                         tbody.innerHTML = pendingPinRow(res.message || 'PIN แอดมินไม่ถูกต้อง'); loadMoreBtn.style.display = 'none';
                         return;
                     }
@@ -635,6 +793,7 @@
                         return;
                     }
 
+                    if (window.SNPin) SNPin.accepted('slipAdminPin');
                     const rawData = res.data;
                     tbody.innerHTML = '';
 
@@ -787,14 +946,19 @@
 
         // ทำเครื่องหมายว่าสลิปซ้ำ → สถานะ "ยกเลิก" (POST + PIN แอดมิน, ใช้ slipId ไม่ใช้เลขแถว, ไม่มีข้อมูลลูกค้าใน URL)
         let markingDuplicate = false;
+        // PIN แอดมิน: กล่องถาม PIN พร้อมปุ่มสแกนหน้า (sn-pin.js) ; ไม่มีไฟล์นั้น → prompt แบบเดิม
+        async function askAdminPin(label) {
+            if (window.SNPin) return SNPin.get('slipAdminPin', label);
+            const pin = (prompt(label) || '').trim(); if (pin) sessionStorage.setItem('slipAdminPin', pin); return pin;
+        }
+        function dropAdminPin() { if (window.SNPin) SNPin.drop('slipAdminPin'); else sessionStorage.removeItem('slipAdminPin'); }
         async function markSlipDuplicate(item, btn) {
             if (markingDuplicate) return;
             if (!confirm('ยืนยันว่าสลิปนี้ส่งซ้ำ?\n\nรายการนี้จะเปลี่ยนเป็น "ยกเลิก" และจะไม่สร้างการจอง\nเวลาแจ้งโอน: ' + formatSlipDate(item.date))) return;
             let pin = sessionStorage.getItem('slipAdminPin');
             if (!pin) {
-                pin = (prompt('กรอก PIN แอดมิน') || '').trim();
+                pin = await askAdminPin('กรอก PIN แอดมิน');
                 if (!pin) return;
-                sessionStorage.setItem('slipAdminPin', pin);
             }
             markingDuplicate = true;
             const oldText = btn.textContent;
@@ -809,7 +973,7 @@
                     await loadPendingOrders();
                     return;
                 }
-                if (j && j.code === 'UNAUTHORIZED') sessionStorage.removeItem('slipAdminPin');
+                if (j && j.code === 'UNAUTHORIZED') dropAdminPin();
                 const msg = (j && (j.message || j.code)) || (r.status === 405 ? 'หลังบ้านสลิปยังไม่รองรับคำสั่งนี้ (ต้อง deploy เวอร์ชันใหม่)' : 'หลังบ้านไม่ยืนยันผล');
                 alert('❌ ทำเครื่องหมายไม่สำเร็จ: ' + msg);
             } catch (e) {
@@ -1069,8 +1233,23 @@
             }
         }
 
+        // ลูกศรเลื่อนเฉพาะเดือนที่มีในตัวเลือกเดิม
+        document.querySelectorAll('[data-month-step]').forEach(button => {
+            button.addEventListener('click', () => {
+                const selector = document.getElementById('month-selector');
+                const index = selector.selectedIndex + Number(button.dataset.monthStep);
+                if (!selector.options[index]) return;
+                selector.selectedIndex = index;
+                selector.dispatchEvent(new Event('change'));
+            });
+        });
+
         function changeMonth() {
-            const m = document.getElementById('month-selector').value;
+            const selector = document.getElementById('month-selector');
+            document.querySelectorAll('[data-month-step]').forEach(button => {
+                button.disabled = !selector.options[selector.selectedIndex + Number(button.dataset.monthStep)];
+            });
+            const m = selector.value;
             const d = allDataByMonth[m];
             if(!d) return;
             const netProfit = d.totalIncome - d.totalElec - d.totalExp;
@@ -1110,6 +1289,8 @@
             const formatMoney = value => value.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) + " ฿";
 
             document.getElementById('summary-net-profit').innerText = formatMoney(netProfit);
+            document.getElementById('summary-expense-total').innerText = formatMoney(expenseTotal);
+            document.querySelector('.occupancy progress').value = occupancyRate;
             document.getElementById('summary-owner-share').innerText = formatMoney(ownerShare);
             document.getElementById('summary-business-share').innerText = formatMoney(businessShare);
             document.getElementById('summary-occupancy').innerText = occupancyRate.toFixed(1) + "%";
@@ -1628,8 +1809,8 @@
             if(currentChart) currentChart.destroy();
             currentChart = new Chart(ctx, {
                 type: 'bar',
-                data: { labels: sorted.map(d => parseInt(d.split('-')[2])), datasets: [{ label: 'รายได้', data: sorted.map(d => dailyData[d].income), backgroundColor: '#3b82f6', borderRadius: 8 }] },
-                options: { responsive: true, plugins: { legend: { display: false } } }
+                data: { labels: sorted.map(d => parseInt(d.split('-')[2])), datasets: [{ label: 'รายได้', data: sorted.map(d => dailyData[d].income), backgroundColor: '#216b5f', borderRadius: 4 }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
             });
         }
     </script>

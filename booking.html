@@ -4,89 +4,160 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ระบบการจอง SN Koh Larn</title>
-    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet">
     <style>
-        :root { --primary-brown: #8b6f52; --light-brown: #e6ddd3; --bg-color: #f4f1ed; --text-dark: #2f3540; --muted: #697386; --white: #ffffff; --accent-green: #2e8066; --orange: #c87528; --navy: #253448; --danger: #b94a48; }
-        * { box-sizing: border-box; }
-        body { font-family: 'Kanit', sans-serif; background: radial-gradient(circle at top right, #fffaf3 0, transparent 34%), var(--bg-color); color: var(--text-dark); margin: 0; padding: 24px 14px 48px; }
-        .container { max-width: 760px; margin: 0 auto; background: rgba(255,255,255,.94); padding: clamp(18px, 4vw, 34px); border: 1px solid rgba(139,111,82,.16); border-radius: 24px; box-shadow: 0 18px 48px rgba(53,44,35,.10); }
-        .btn-back-home { display: inline-flex; align-items: center; gap: 7px; background: #fff; color: var(--navy); text-decoration: none; padding: 9px 13px; border: 1px solid #dfe3e8; border-radius: 10px; font-weight: 500; margin-bottom: 24px; }
-        .btn-back-home:hover { border-color: var(--primary-brown); color: var(--primary-brown); }
-        .header { text-align: left; border-bottom: 1px solid #ebe7e2; padding: 0 2px 22px; margin-bottom: 22px; }
-        .header h1 { margin: 0; color: var(--navy); font-size: clamp(24px, 5vw, 32px); letter-spacing: .02em; }
-        .header p { color: var(--muted) !important; font-size: 14px !important; margin-top: 4px !important; }
-        .mode-selector { display: flex; flex-wrap: wrap; background: #f1f3f5; padding: 4px; border-radius: 13px; margin-bottom: 24px; gap: 4px; }
-        .mode-btn { flex: 1; min-width: 120px; padding: 11px 8px; border-radius: 10px; border: none; cursor: pointer; font-family: 'Kanit'; transition: .2s ease; font-size: 14px; font-weight: 500; color: var(--muted); }
-        .mode-btn.active { background: var(--navy); color: white; box-shadow: 0 4px 10px rgba(37,52,72,.18); }
-        .admin-section { background: #faf8f5; padding: 18px; border-radius: 15px; border: 1px solid #e9e1d8; margin-bottom: 22px; }
-        h2, h3 { color: var(--navy) !important; font-size: 19px; border: 0 !important; padding: 0 !important; margin: 26px 0 12px; letter-spacing: -.01em; }
-        h4 { color: var(--navy); }
-        .form-group { margin-bottom: 12px; }
-        label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 500; color: #4b5563; }
-        .flex-row { display: flex; flex-direction: column; gap: 10px; }
-        @media (min-width: 480px) { .flex-row { flex-direction: row; } .flex-row div { flex: 1; } }
-        input, select { width: 100%; padding: 12px 13px; border: 1px solid #d8dde5; border-radius: 10px; font-family: 'Kanit'; box-sizing: border-box; background: #fff; color: var(--text-dark); transition: border-color .2s, box-shadow .2s; }
-        input:focus, select:focus { outline: none; border-color: var(--primary-brown); box-shadow: 0 0 0 3px rgba(139,111,82,.13); }
-        .type-btn { flex: 1; padding: 11px 10px; border: 1px solid #ddd6ce; border-radius: 10px; text-align: center; cursor: pointer; background: #fff; font-size: 14px; color: var(--muted); }
-        .type-btn.active { background: #f0e9e1; color: var(--primary-brown); border-color: var(--primary-brown); font-weight: 600; }
-        .nightly-container { background: #fbfaf8; padding: 18px; border-radius: 15px; border: 1px solid #e9e1d8; }
-        .room-row { display: flex; gap: 10px; margin-bottom: 12px; align-items: flex-start; flex-wrap: wrap; background: #ffffff; padding: 16px; border-radius: 13px; border: 1px solid #e4e7eb; position: relative;}
-        .btn-add { background: #edf5f1; color: #246b56; border: 1px solid #b9d9ca; padding: 8px 11px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 500; }
-        .btn-remove { position: absolute; top: 10px; right: 10px; background: #ffeaa7; color: #d63031; border: none; padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 11px; font-weight: bold; }
-        .grid-3 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-        @media (min-width: 480px) { .grid-3 { grid-template-columns: repeat(3, 1fr); } }
-        button.main-btn { background-color: var(--navy); color: white; padding: 14px 16px; border: none; border-radius: 11px; cursor: pointer; width: 100%; font-size: 16px; font-weight: 500; margin-top: 24px; box-shadow: 0 7px 16px rgba(37,52,72,.18); }
-        button.action-btn { background-color: var(--accent-green); color: white; padding: 14px 16px; border: none; border-radius: 11px; cursor: pointer; width: 100%; font-size: 16px; font-weight: 500; margin-top: 10px; box-shadow: 0 7px 16px rgba(46,128,102,.14); }
-        button.action-btn:disabled { background-color: #95a5a6; cursor: not-allowed; }
-        #summaryResult { margin-top: 25px; padding: 20px; border: 1px solid #d7e2dc; background: #f4faf7; color: #25483d; border-radius: 15px; display: none; white-space: pre-line; font-size: 14px; line-height: 1.8; }
-        .sub-panel { display: none; padding: 18px; background: #fbfaf8; border-radius: 15px; border: 1px solid #e9e1d8; }
-        .room-cb-label { display: inline-block; padding: 6px 12px; background: #f1f3f5; border-radius: 20px; font-size: 13px; cursor: pointer; margin: 4px 4px 0 0; border: 1px solid #dee2e6; color: #495057; transition: all 0.2s; user-select: none; }
-        .room-cb-label input { display: none; }
-        .room-cb-label.checked { background: #1DB446; color: white; border-color: #1DB446; font-weight: bold; }
-        .room-cb-label.locked { background: #ffdddd; color: #d63031; border-color: #ffcccc; cursor: not-allowed; text-decoration: line-through; opacity: 0.6; }
-        .checkbox-container { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
-        #loadingRooms { color: #e67e22; font-size: 12px; display: none; font-weight:bold; }
-        .booking-card { background: #fff; border: 1px solid #e0d9d5; border-radius: 12px; padding: 15px; margin-bottom: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
-        .booking-card h4 { margin: 0 0 10px 0; color: #2c3e50; font-size: 16px; border-bottom: 1px solid #eee; padding-bottom: 5px; }
-        .booking-card p { margin: 5px 0; font-size: 13px; color: #555; }
-        .btn-delete-card { background: #b83f3d; color: white; border: none; padding: 10px; width: 100%; border-radius: 8px; cursor: pointer; font-family: 'Kanit'; transition: 0.3s;}
-        .btn-edit-card { background: #a96013; color: white; border: none; padding: 10px; width: 100%; border-radius: 8px; cursor: pointer; font-family: 'Kanit'; transition: 0.3s;}
-        .booking-card .btn-add { color: #246b56; }
-        .form-group input[type="number"] { font-variant-numeric: tabular-nums; }
-        .slip-preview-container { background: #fff9ed; border: 1px solid #efc778; padding: 15px; border-radius: 15px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; gap: 14px; }
-        @media (max-width: 480px) { body { padding: 10px 8px 32px; } .container { padding: 16px 13px; border-radius: 18px; } .admin-section { padding: 14px; } .room-row { padding: 13px; } .slip-preview-container { align-items: flex-start; flex-direction: column; } }
-        .line-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 7px; font-size: 12px; color: var(--muted); }
-        .line-tools button { background: #edf5f1; color: #246b56; border: 1px solid #b9d9ca; padding: 6px 10px; border-radius: 8px; cursor: pointer; font-family: 'Kanit'; font-size: 12px; }
-        .line-tools .warn { color: #b45309; font-weight: 500; }
-        .line-tools .ok { color: #2e8066; font-weight: 500; }
-        .line-tools .suggest { background: #fff7ed; color: #9a3412; border-color: #fdba74; }
-        .cal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-        .cal-head h2 { margin: 0 !important; font-size: 18px; }
-        .cal-nav { background: #fff; border: 1px solid #d8dde5; border-radius: 9px; padding: 7px 12px; cursor: pointer; font-family: 'Kanit'; font-size: 14px; }
-        .cal-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+        :root { --ink:#17283d; --navy:#172f48; --muted:#59697c; --cream:#f8f5f0; --edge:#d6d3cc; --line:#e8e1d7; --gold:#b68a4a; --green:#20715b; --blue:#2259a6; --danger:#aa433b; --shadow:0 4px 18px #17283d0a; }
+        * { box-sizing:border-box; }
+        body { margin:0; color:var(--ink); background:var(--cream); font:400 16px/1.5 'Kanit','Noto Sans Thai',Thonburi,sans-serif; font-variant-numeric:tabular-nums; }
+        button, input, select { font:inherit; color:inherit; }
+        button, summary, select { cursor:pointer; }
+        button, a, input, select { touch-action:manipulation; }
+        button:disabled { cursor:default; }
+        :focus-visible { outline:3px solid #b17c31; outline-offset:2px; }
+        ::selection { background:#ffe0a0; color:#312010; }
+        .sn-icon { display:inline-block; flex:none; width:22px; height:22px; vertical-align:middle; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; fill:none; }
+        @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; } }
+
+        .sn-nav { position:fixed; z-index:20; inset:auto 0 0; display:grid; grid-template-columns:repeat(4,minmax(0,145px)); justify-content:center; border-top:1px solid var(--line); background:#fff; box-shadow:0 -5px 22px #17283d06; padding-bottom:env(safe-area-inset-bottom); }
+        .sn-nav a { display:flex; flex-direction:column; align-items:center; justify-content:center; position:relative; min-height:66px; color:var(--muted); gap:3px; text-decoration:none; font-size:12px; font-weight:500; }
+        .sn-nav a[aria-current], .sn-nav a:hover { color:#82591f; }
+        .sn-nav a[aria-current]::before { content:""; position:absolute; inset:-1px auto auto; width:36px; height:3px; background:var(--gold); border-radius:4px; }
+        html { scroll-padding-bottom:calc(84px + env(safe-area-inset-bottom)); }
+        body { padding:0 16px calc(94px + env(safe-area-inset-bottom)); }
+        .sn-head { display:flex; align-items:center; gap:10px; min-height:70px; }
+        .sn-head h1 { margin:0; font-size:22px; font-weight:600; line-height:1.35; }
+        .btn-back-home { display:grid; place-items:center; flex:none; width:44px; height:44px; background:white; border-radius:50%; border:1px solid var(--line); color:var(--navy); }
+        .btn-back-home:hover { border-color:var(--gold); }
+        .sn-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; margin-bottom:16px; border-bottom:1px solid var(--edge); }
+        .sn-tabs button { display:block; min-height:48px; padding:8px 1px 5px; background:none; border:0; border-bottom:3px solid transparent; border-radius:0; color:var(--muted); font-weight:500; font-size:15px; }
+        .sn-tabs button:is(.active,.tab-active) { color:var(--ink); border-color:var(--gold); font-weight:600; }
+        .sn-tabs button:hover { color:var(--ink); }
+        @media (max-width:359px) {
+            body { padding-inline:12px; }
+            .sn-tabs button { font-size:13px; }
+        }
+        :root { --light-brown:var(--line); --accent-green:var(--green); --orange:#99510d; }
+        .container { max-width:720px; margin:auto; }
+        button { border:0; border-radius:12px; font-weight:500; }
+        h2, h3, h4, label { color:var(--ink); }
+        h2, h3 { margin:0 0 12px; font-size:19px; font-weight:600; }
+        label { display:block; margin-bottom:6px; font-size:14px; font-weight:500; }
+        input, select { width:100%; min-width:0; max-width:100%; min-height:48px; border:1px solid var(--edge); border-radius:11px; padding:9px 11px; background:#faf9f7; color:var(--ink); }
+        input::placeholder { color:#647080; opacity:1; }
+        input:focus, select:focus { outline:2px solid var(--gold); outline-offset:1px; }
+        .form-group { min-width:0; }
+        .flex-row, .grid-3 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 10px; }
+        .grid-3 { margin-bottom:16px; }
+        .grid-3 .form-group { display:flex; flex-direction:column; justify-content:flex-end; }
+        @media (min-width:540px) { .grid-3 { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+        .sheet, .admin-section, .booking-card, .pay-box { border-radius:16px; padding:16px; margin:0 0 14px; background:white; box-shadow:var(--shadow); overflow-wrap:anywhere; }
+        .channel-switch { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
+        .channel-switch button { display:flex; justify-content:center; align-items:center; gap:8px; min-height:49px; padding:6px; font-size:15px; background:transparent; border:1px solid #cfcac1; }
+        .channel-switch button[aria-pressed="true"] { background:#17364c; color:white; border-color:#17364c; }
+        .channel-switch .sn-icon { width:19px; height:19px; }
+        #customerInfoGroup h2 { display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; }
+        .channel-note { display:none; padding:4px 8px; border-radius:7px; font-size:12px; font-weight:500; background:#e9f1ff; color:var(--blue); }
+        #bookingChannelSection:has([data-channel="online"][aria-pressed="true"]) + #customerInfoGroup .online-note,
+        #bookingChannelSection:has([data-channel="walkin"][aria-pressed="true"]) + #customerInfoGroup .walkin-note { display:inline; }
+        #lineNameGroup { margin-top:12px; }
+        .guest-count { display:flex; align-items:center; gap:6px; margin-top:12px; }
+        .guest-count label { font-size:16px; margin:0 auto 0 0; }
+        .guest-count button { display:grid; place-items:center; width:44px; height:44px; border-radius:50%; background:#eaf1f5; color:#214862; }
+        #totalGuests { width:44px; padding:0; min-height:44px; text-align:center; font-weight:600; font-size:18px; appearance:textfield; background:white; border:none; }
+        #totalGuests::-webkit-inner-spin-button, #totalGuests::-webkit-outer-spin-button { appearance:none; }
+        .stay label { display:flex; align-items:center; gap:6px; color:var(--muted); font-size:13px; }
+        .stay .sn-icon { width:17px; height:17px; }
+        .stay input { background:white; padding-inline:7px; font-weight:500; font-size:15px; }
+        .room-modes { display:flex; gap:4px; background:#eeeae4; border-radius:12px; padding:4px; margin-bottom:14px; }
+        .type-btn { flex:1; font-size:14px; font-weight:500; min-height:44px; padding:6px 4px; color:var(--muted); background:none; border-radius:9px; }
+        .type-btn.active { color:var(--navy); background:white; box-shadow:0 1px 5px #17283d12; }
+        .room-row { display:grid; gap:10px 8px; grid-template-columns:minmax(0,1fr) 25% 19%; align-items:start; }
+        .room-row + .room-row { border-top:1px solid var(--line); padding-top:14px; margin-top:12px; }
+        .room-row > div { min-width:0 !important; }
+        .room-row > div:nth-child(4) { grid-column:1 / -1; }
+        .room-row label { font-size:13px !important; color:var(--muted) !important; }
+        .room-row input, .room-row select { background:white; padding-inline:7px; }
+        .room-row input[readonly] { background:var(--cream); text-align:center; }
+        .btn-add, .btn-remove { padding:8px 12px; min-height:44px; font-size:14px; font-weight:500; }
+        .btn-add { background:#e6f4ee; color:var(--green); }
+        .btn-remove { grid-column:1 / -1; justify-self:end; background:#fceeea; color:var(--danger); }
+        .checkbox-container { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; }
+        .checkbox-container .room-cb-label { display:grid; place-items:center; min-height:46px; margin:0; border:1px solid #76bba5; border-radius:10px; font-weight:500; color:var(--green) !important; cursor:pointer; position:relative; }
+        .room-cb-label input { position:absolute; inset:0; margin:0; opacity:0; cursor:inherit; min-height:0; height:100%; }
+        .room-cb-label:focus-within { outline:2px solid var(--gold); outline-offset:1px; }
+        .checkbox-container .checked { background:var(--green); color:white !important; border-color:var(--green); }
+        .checkbox-container .checked:has(input:not(:checked)):not(.locked) { background:white; color:var(--green) !important; border-color:#76bba5; }
+        .checkbox-container .locked { background:#edeae5; color:#656565 !important; border-color:#edeae5; text-decoration:line-through; cursor:not-allowed; }
+        .hint, #loadingRooms { color:var(--muted); font-size:13px; font-weight:400; }
+        .hint { margin:8px 0 0; }
+        #loadingRooms, .sub-panel { display:none; }
+        .night-block { background:transparent !important; padding:0 !important; border:none !important; }
+        .night-block h4 { color:var(--navy) !important; }
+        .night-block .room-row { padding:0 !important; border:0 !important; }
+        .night-block .btn-add { background:#e6f4ee !important; }
+        .options summary { font-weight:500; font-size:16px; padding-block:7px; }
+        .options[open] summary { margin-bottom:16px; }
+        .options h3 { font-size:16px; }
+        .options .flex-row { margin-bottom:16px; }
+        .options .flex-row:last-child { grid-template-columns:1.3fr 1fr; }
+        .main-btn, .action-btn { background:var(--navy); color:white; padding:13px; min-height:50px; width:100%; }
+        .action-btn { background:var(--green); margin-top:10px; }
+        .main-btn .sn-icon { margin-left:8px; }
+        .action-btn:disabled { opacity:.62; }
+        #summaryResult { display:none; margin-top:14px; padding:16px; background:#e4f4ed; color:#154c3e; border-radius:16px; white-space:pre-line; overflow-wrap:anywhere; font-size:16px; line-height:1.75; }
+        .booking-card h4 { margin:0 0 10px; font-size:17px; border-bottom:1px solid var(--line); padding-bottom:8px; }
+        .booking-card p { margin:6px 0; font-size:14px; color:var(--muted); }
+        .btn-delete-card, .btn-edit-card { color:white; padding:10px; min-height:44px; width:100%; font-size:14px; }
+        .btn-delete-card { background:var(--danger); }
+        .btn-edit-card { background:var(--navy); }
+        .slip-preview-container { background:#fff9ed; border:1px solid #efc778; padding:15px; border-radius:15px; margin-bottom:14px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:14px; overflow-wrap:anywhere; }
+        #editBanner button, #slipQueueArea button, .slip-preview-container :is(button,a) { min-height:44px; }
+        .slip-preview-container button { background:var(--danger) !important; font-size:13px !important; padding-inline:12px !important; }
+        .slip-preview-container a { border-color:var(--blue) !important; color:var(--blue) !important; }
+        .line-tools { display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; margin-top:6px; font-size:12px; color:var(--muted); }
+        .line-tools button { color:var(--green); background:#e6f4ee; padding:8px 10px; border-radius:9px; font-size:13px; min-height:40px; }
+        .line-tools span { flex:1 1 150px; }
+        .line-tools .warn, .line-tools .suggest { color:var(--orange); }
+        .line-tools .ok { color:var(--green); }
+        .line-tools .suggest { background:#fff3e0; }
+        .cal-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px; }
+        .cal-head h2 { margin:0; }
+        .cal-nav { background:white; width:44px; height:44px; }
+        #manageSection .action-btn { margin:0 0 14px; color:var(--navy); background:white; }
+        @media (max-width:359px) {
+            .sheet { padding:12px; }
+            .room-row { grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); }
+            .room-row > div:first-child { grid-column:1 / -1; }
+            .checkbox-container { gap:5px; }
+            .checkbox-container .room-cb-label { font-size:12px !important; }
+            .stay input { padding-inline:3px; font-size:14px; }
+            .guest-count { gap:4px; }
+            .options .flex-row, .options .flex-row:last-child { grid-template-columns:1fr; }
+        }
+        .cal-legend { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 12px; color: var(--muted); margin-bottom: 10px; }
         .cal-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
-        .cal-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid #e4e7eb; border-radius: 12px; background: #fff; }
+        .cal-wrap { position:relative; overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
         .cal-table { border-collapse: separate; border-spacing: 0; font-size: 12px; min-width: 100%; }
-        .cal-table th, .cal-table td { text-align: center; padding: 0; border-bottom: 1px solid #f0f1f3; border-right: 1px solid #f0f1f3; }
-        .cal-table thead th { background: #f8f9fa; font-weight: 500; color: #4b5563; padding: 5px 0; min-width: 32px; line-height: 1.2; }
-        .cal-table thead th small { display: block; font-size: 10px; color: #9aa1ab; font-weight: 400; }
-        .cal-table .room-col { position: sticky; left: 0; z-index: 1; background: #fff; text-align: left; padding: 6px 8px; min-width: 74px; white-space: nowrap; font-weight: 500; color: var(--navy); box-shadow: 1px 0 0 #e4e7eb; }
+        .cal-table th, .cal-table td { text-align: center; padding: 0; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); }
+        .cal-table thead th { background: #f8f9fa; font-weight: 500; color: #4b5563; padding: 5px 0; min-width: 40px; line-height: 1.2; }
+        .cal-table thead th small { display: block; font-size: 10px; color: var(--muted); font-weight: 400; }
+        .cal-table .room-col { position: sticky; left: 0; z-index: 1; background: #fff; text-align: left; padding: 6px 8px; min-width: 74px; white-space: nowrap; font-weight: 500; color: var(--navy); box-shadow: 1px 0 0 var(--line); }
         .cal-table thead .room-col { background: #f8f9fa; z-index: 2; }
-        .cal-table .room-col small { display: block; font-size: 10px; color: #9aa1ab; font-weight: 400; }
-        .cal-cell { height: 34px; }
+        .cal-table .room-col small { display: block; font-size: 10px; color: var(--muted); font-weight: 400; }
+        .cal-cell { height: 44px; }
         .cal-cell.free { cursor: pointer; }
         .cal-cell.free:hover { background: #edf5f1; }
-        .cal-cell.booked { background: #253448; cursor: pointer; }
+        .cal-cell.booked { background: var(--navy); cursor: pointer; }
         .cal-cell.booked:hover { background: #33496a; }
         .cal-pop-bg { position: fixed; inset: 0; background: rgba(20,28,40,.45); display: flex; align-items: flex-end; justify-content: center; z-index: 50; }
-        .cal-pop { background: #fff; width: 100%; max-width: 480px; border-radius: 20px 20px 0 0; padding: 20px 20px 26px; box-shadow: 0 -8px 30px rgba(0,0,0,.18); max-height: 85vh; overflow: auto; animation: calUp .18s ease-out; }
+        .cal-pop { background: #fff; width: 100%; max-width: 480px; border-radius: 20px 20px 0 0; padding: 20px 20px calc(26px + env(safe-area-inset-bottom)); overflow-wrap:anywhere; box-shadow: 0 -8px 30px rgba(0,0,0,.18); max-height: 85vh; overflow: auto; animation: calUp .18s ease-out; }
         @media (min-width: 600px) { .cal-pop-bg { align-items: center; } .cal-pop { border-radius: 20px; } }
         @keyframes calUp { from { transform: translateY(30px); opacity: .4; } to { transform: none; opacity: 1; } }
         .cal-pop .pop-head { display: flex; align-items: flex-start; gap: 10px; }
         .cal-pop .pop-head h3 { margin: 0 !important; flex: 1; font-size: 20px; }
-        .cal-pop .pop-x { border: 0; background: #f1f3f5; border-radius: 50%; width: 34px; height: 34px; font-size: 18px; cursor: pointer; color: #4b5563; }
+        .cal-pop .pop-x { border: 0; background: #f1f3f5; border-radius: 50%; width: 44px; height: 44px; font-size: 18px; cursor: pointer; color: #4b5563; }
         .cal-pop .pop-sub { color: var(--muted); font-size: 14px; margin: 4px 0 14px; }
-        .cal-pop .pop-row { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid #f0f1f3; font-size: 15px; }
+        .cal-pop .pop-row { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
         .cal-pop .pop-row span:first-child { color: var(--muted); }
         .cal-pop .pop-paid { color: var(--accent-green); font-weight: 600; } .cal-pop .pop-unpaid { color: var(--orange); font-weight: 600; }
         .cal-pop .pop-actions { display: grid; gap: 10px; margin-top: 18px; }
@@ -94,162 +165,183 @@
         .cal-pop .pop-btn.main { background: var(--navy); color: #fff; } .cal-pop .pop-btn.green { background: var(--accent-green); color: #fff; }
         .cal-pop .pop-btn.soft { background: #f1f3f5; color: var(--navy); }
         .cal-cell.past { opacity: .35; cursor: default; }
-        .cal-table .today { box-shadow: inset 0 0 0 2px #c87528; }
-        .cal-table tfoot td { background: #f8f9fa; font-weight: 600; padding: 6px 0; color: #2e8066; }
+        .cal-table .today { box-shadow: inset 0 0 0 2px var(--gold); }
+        .cal-table tfoot td { background: #f8f9fa; font-weight: 600; padding: 6px 0; color: var(--green); }
         .cal-table tfoot td.full { color: #b94a48; }
-        .cal-note { font-size: 12px; color: var(--muted); margin-top: 8px; }
-        .pay-box { background: #fff; border: 1px solid #e4e7eb; border-radius: 12px; padding: 12px; margin: 12px 0; }
+        .cal-note { font-size: 13px; color: var(--muted); margin-top: 8px; }
+        .pay-box { margin:14px 0 0; }
         .pay-box h4 { margin: 0 0 8px; font-size: 15px; color: var(--navy); }
-        .pay-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 0; border-bottom: 1px solid #f0f1f3; }
+        .pay-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--line); }
         .pay-row:last-of-type { border-bottom: 0; }
         .pay-room { font-weight: 500; font-size: 14px; }
         .pay-room small { color: var(--muted); font-weight: 400; }
         .pay-opts { display: flex; gap: 6px; }
-        .pay-opt { border: 1px solid #d8dde5; background: #fff; border-radius: 9px; padding: 7px 10px; font-family: 'Kanit'; font-size: 13px; cursor: pointer; }
-        .pay-opt.on.cash { background: #2e8066; border-color: #2e8066; color: #fff; }
-        .pay-opt.on.qr { background: #2563eb; border-color: #2563eb; color: #fff; }
-        .pay-st { font-size: 12px; font-weight: 400; } .pay-st.paid { color: #2e8066; } .pay-st.unpaid { color: #b45309; }
+        .pay-opt { border: 1px solid #d8dde5; background: #fff; border-radius: 9px; padding: 7px 10px; min-height:44px; font-size:14px; cursor: pointer; }
+        .pay-opt.on.cash { background: var(--green); border-color: var(--green); color: #fff; }
+        .pay-opt.on.qr { background: var(--blue); border-color: var(--blue); color: #fff; }
+        .pay-st { font-size: 12px; font-weight: 400; } .pay-st.paid { color: var(--green); } .pay-st.unpaid { color: var(--orange); }
         .pay-sum { font-size: 13px; color: #374151; margin-top: 8px; line-height: 1.6; }
         .pay-qr { text-align: center; margin-top: 10px; }
-        .pay-qr img { width: 220px; max-width: 80%; image-rendering: pixelated; border: 1px solid #e4e7eb; border-radius: 8px; }
+        .pay-qr img { width: 220px; max-width: 80%; image-rendering: pixelated; border: 1px solid var(--line); border-radius: 8px; }
         .pay-qr p { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
         .pay-status { font-size: 13px; margin: 6px 0; line-height: 1.6; }
-        .pay-status .paid { color: #2e8066; } .pay-status .unpaid { color: #b45309; }
+        .pay-status .paid { color: var(--green); } .pay-status .unpaid { color: var(--orange); }
     </style>
-    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+    <script src="sn-pin.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 </head>
 <body>
 
 <div class="container">
-    <a href="index.html" class="btn-back-home">🔙 กลับหน้าแรก</a>
-
-    <div class="header">
-        <h1>SN KOH LARN</h1>
-        <p style="margin:0; font-size: 12px; color: #888;">ระบบจัดการการจองห้องพัก</p>
-    </div>
+    <header class="sn-head">
+        <a href="index.html" class="btn-back-home" aria-label="กลับหน้าหลัก"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></a>
+        <h1>จองห้องพัก</h1>
+    </header>
 
     <div id="pendingSlipArea"></div>
     <div id="slipQueueArea" class="admin-section" style="display:none; border:2px solid #e67e22; background:#fff7ef;"></div>
 
-    <div class="mode-selector">
-        <button class="mode-btn active" id="modeBooking" onclick="switchMode('booking')">📝 สร้างการจอง</button>
-        <button class="mode-btn" id="modeManage" onclick="switchMode('manage')">📋 รายการจอง</button>
-        <button class="mode-btn" id="modeCalendar" onclick="switchMode('calendar')">🗓️ ปฏิทินห้อง</button>
+    <div class="mode-selector sn-tabs">
+        <button class="mode-btn active" id="modeBooking" onclick="switchMode('booking')">สร้างการจอง</button>
+        <button class="mode-btn" id="modeManage" onclick="switchMode('manage')">รายการจอง</button>
+        <button class="mode-btn" id="modeCalendar" onclick="switchMode('calendar')">ปฏิทินห้อง</button>
     </div>
 
     <div id="bookingFields">
         <div id="editBanner" class="admin-section" style="display:none; border:2px solid #e67e22; background:#fff7ef;">
-            <b style="color:#d35400;">✏️ กำลังแก้ไขบิลของ <span id="editBannerName"></span></b>
+            <b style="color:var(--orange);">✏️ กำลังแก้ไขบิลของ <span id="editBannerName"></span></b>
             <p style="margin:6px 0 10px; font-size:12px; color:#666;">บิลเดิมยังอยู่ จนกว่าจะกดยืนยันบันทึกฉบับแก้ไขสำเร็จ · ห้องเดิมของบิลนี้เลือกซ้ำได้</p>
-            <button type="button" onclick="exitEditMode(true)" style="background:#fff; border:1px solid #e67e22; color:#d35400; padding:8px 12px; border-radius:8px; font-size:13px; cursor:pointer;">ยกเลิกการแก้ไข (บิลเดิมไม่เปลี่ยน)</button>
+            <button type="button" onclick="exitEditMode(true)" style="background:#fff; border:1px solid #e67e22; color:var(--orange); padding:8px 12px; border-radius:8px; font-size:13px; cursor:pointer;">ยกเลิกการแก้ไข (บิลเดิมไม่เปลี่ยน)</button>
         </div>
-        <div class="admin-section" id="bookingChannelSection">
-            <h2 style="margin-top:0; color: #d35400; border-left-color: #d35400;">🏷️ ช่องทางการจอง</h2>
-            <select id="bookingChannel" onchange="toggleWalkinMode()" style="font-size: 16px; font-weight: bold; color: #2c3e50;">
-                <option value="online">📱 จองออนไลน์ (ส่งข้อมูลเข้า LINE ลูกค้า)</option>
-                <option value="walkin">🚶‍♂️ ลูกค้า Walk-in หน้ารีสอร์ต (บันทึกบัญชีอย่างเดียว)</option>
+        <div id="bookingChannelSection" role="group" aria-label="ช่องทางการจอง">
+            <select id="bookingChannel" onchange="toggleWalkinMode()" aria-label="ช่องทางการจอง" hidden>
+                <option value="online">จองออนไลน์ (ส่งข้อมูลเข้า LINE ลูกค้า)</option>
+                <option value="walkin">ลูกค้า Walk-in หน้ารีสอร์ต (บันทึกบัญชีอย่างเดียว)</option>
             </select>
+            <div class="channel-switch">
+                <button type="button" data-channel="online" aria-pressed="true" aria-label="จองออนไลน์ ส่งข้อมูลเข้า LINE ลูกค้า"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2Zm2-3v6m10-6v6M3 10h18m-13 5 3 3 5-5"/></svg> จองออนไลน์</button>
+                <button type="button" data-channel="walkin" aria-pressed="false" aria-label="Walk-in บันทึกบัญชีอย่างเดียว"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M12.5 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM16 3a4 4 0 0 1 0 8m1 3a5 5 0 0 1 5 5v2"/></svg> Walk-in</button>
+            </div>
         </div>
 
-        <div id="customerInfoGroup">
-            <h2>👤 ข้อมูลลูกค้า</h2>
+        <section class="sheet" id="customerInfoGroup">
+            <h2>ข้อมูลลูกค้า
+                <span class="channel-note online-note">ส่งการ์ดทาง LINE</span>
+                <span class="channel-note walkin-note">บันทึกบัญชีเท่านั้น</span>
+            </h2>
             <div class="flex-row">
-                <div class="form-group"><label>ชื่อลูกค้า</label><input type="text" id="custName" placeholder="เช่น คุณสมชาย"></div>
-                <div class="form-group"><label>เบอร์โทรศัพท์ <span style="color:#e74c3c;">*</span></label><input type="text" inputmode="tel" id="contactSource" placeholder="เช่น 0812345678 (ต้องกรอก)"></div>
+                <div class="form-group"><label for="custName">ชื่อลูกค้า</label><input type="text" id="custName" placeholder="เช่น คุณสมชาย"></div>
+                <div class="form-group"><label for="contactSource">เบอร์โทรศัพท์ <span style="color:var(--danger);">*</span></label><input type="text" inputmode="tel" id="contactSource" placeholder="กรอกเบอร์โทร"></div>
             </div>
             <div class="form-group" id="lineNameGroup">
-                <label style="color: #27ae60;">💬 ชื่อ LINE ลูกค้า</label>
+                <label for="lineName">ชื่อ LINE ลูกค้า</label>
                 <input type="text" id="lineName" list="lineUserOptions" autocomplete="off" placeholder="พิมพ์บางส่วนของชื่อ แล้วเลือกจากรายการ" oninput="checkLineName()" onfocus="autoLoadLineUsers()">
                 <datalist id="lineUserOptions"></datalist>
-                <div class="line-tools"><button type="button" id="loadLineUsersBtn" onclick="loadLineUsers(true)">📋 โหลดรายชื่อ LINE</button><span id="lineNameStatus">โหลดรายชื่อเพื่อเลือกชื่อที่ตรงกับระบบ (ใช้ PIN แอดมิน)</span></div>
+                <div class="line-tools"><button type="button" id="loadLineUsersBtn" onclick="loadLineUsers(true)">โหลดรายชื่อ LINE</button><span id="lineNameStatus">โหลดรายชื่อเพื่อเลือกชื่อที่ตรงกับระบบ (ใช้ PIN แอดมิน)</span></div>
             </div>
-        </div>
+            <div class="guest-count">
+                <label for="totalGuests">ผู้เข้าพัก</label>
+                <button type="button" aria-label="ลดจำนวนผู้เข้าพัก" data-step="down"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16"/></svg></button>
+                <input type="number" id="totalGuests" value="2" min="1">
+                <button type="button" aria-label="เพิ่มจำนวนผู้เข้าพัก" data-step="up"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M12 4v16"/></svg></button>
+            </div>
+        </section>
 
-        <div class="form-group">
-            <label>👥 จำนวนผู้เข้าพักทั้งหมด</label>
-            <input type="number" id="totalGuests" value="2" min="1">
-        </div>
+        <section class="sheet stay">
+            <h2>วันเข้าพัก <span id="loadingRooms">⏳ กำลังเชื่อมต่อ...</span></h2>
+            <div class="flex-row">
+                <div class="form-group"><label for="checkIn"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2Zm2-3v6m10-6v6M3 10h18m-13 5 3 3 5-5"/></svg> เช็กอิน</label><input type="date" id="checkIn" onchange="updateNightCount(); fetchBookedRooms();"></div>
+                <div class="form-group"><label for="checkOut"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2Zm2-3v6m10-6v6M3 10h18m-13 5 3 3 5-5"/></svg> เช็กเอาต์</label><input type="date" id="checkOut" onchange="updateNightCount(); fetchBookedRooms();"></div>
+            </div>
+        </section>
 
-        <h2>📅 วันที่เข้าพัก <span id="loadingRooms">⏳ กำลังเชื่อมต่อ...</span></h2>
-        <div class="flex-row">
-            <div class="form-group"><label>เช็คอิน</label><input type="date" id="checkIn" onchange="updateNightCount(); fetchBookedRooms();"></div>
-            <div class="form-group"><label>เช็คเอ้าท์</label><input type="date" id="checkOut" onchange="updateNightCount(); fetchBookedRooms();"></div>
-        </div>
+        <section class="sheet">
+            <h2>เลือกห้องพัก</h2>
+            <div class="room-modes">
+                <button type="button" class="type-btn active" id="btnSingle" onclick="switchType('single')">ประเภทเดิมทุกคืน</button>
+                <button type="button" class="type-btn" id="btnMixed" onclick="switchType('mixed')">ย้ายห้องรายคืน</button>
+            </div>
 
-        <h2>🏠 ห้องพัก</h2>
-        <div style="display: flex; gap: 10px; margin-bottom: 20px;">
-            <div class="type-btn active" id="btnSingle" onclick="switchType('single')">ห้องประเภทเดิมตลอด</div>
-            <div class="type-btn" id="btnMixed" onclick="switchType('mixed')">ย้ายห้องรายคืน</div>
-        </div>
-
-        <div id="singleRoomArea" class="nightly-container">
-            <div id="roomRowsContainer">
-                <div class="room-row">
-                    <div style="flex:1.5; min-width:120px;">
-                        <label style="font-size:12px; color:#666;">ประเภทห้อง</label>
-                        <select class="mainRoomType" onchange="handleRoomTypeChange(this)">
-                            <option value="std">Standard</option>
-                            <option value="fam">Family</option>
-                            <option value="sea">Deluxe Twin Bed</option>
-                            <option value="jac">Jacuzzi</option>
-                        </select>
+            <div id="singleRoomArea" class="nightly-container">
+                <div id="roomRowsContainer">
+                    <div class="room-row">
+                        <div>
+                            <label>ประเภทห้อง</label>
+                            <select class="mainRoomType" onchange="handleRoomTypeChange(this)">
+                                <option value="std">Standard</option>
+                                <option value="fam">Family</option>
+                                <option value="sea">Deluxe Twin Bed</option>
+                                <option value="jac">Jacuzzi</option>
+                            </select>
+                        </div>
+                        <div><label>ราคา/คืน</label><input type="number" class="roomPriceInput" value="1900"></div>
+                        <div><label>จำนวน</label><input type="number" class="roomCount" value="0" readonly></div>
+                        <div><label>เลือกเบอร์ห้อง</label><div class="checkbox-container"></div></div>
+                        <button class="btn-remove" onclick="removeRoomRow(this)" style="display: none;">✕ ลบแถวนี้</button>
                     </div>
-                    <div style="flex:1; min-width:80px;"><label style="font-size:12px; color:#e67e22;">ราคา/คืน</label><input type="number" class="roomPriceInput" value="1900"></div>
-                    <div style="flex:1; min-width:60px;"><label style="font-size:12px; color:#666;">จำนวน</label><input type="number" class="roomCount" value="0" readonly style="background:#f8f9fa; cursor:not-allowed;"></div>
-                    <div style="flex:100%; margin-top:8px;"><label style="font-size:12px; color:#1DB446; font-weight:bold;">👉 เลือกเบอร์ห้อง</label><div class="checkbox-container"></div></div>
-                    <button class="btn-remove" onclick="removeRoomRow(this)" style="display: none;">✕ ลบแถวนี้</button>
                 </div>
+                <button class="btn-add" onclick="addRoomRow()" style="margin-top:10px;">+ เพิ่มห้องอื่น</button>
             </div>
-            <button class="btn-add" onclick="addRoomRow()" style="margin-top:10px;">+ เพิ่มห้องอื่น</button>
-        </div>
 
-        <div id="mixedRoomArea" class="nightly-container" style="display:none;"><div id="mixedList"></div></div>
+            <div id="mixedRoomArea" class="nightly-container" style="display:none;"><div id="mixedList"></div></div>
 
-        <div class="admin-section" style="margin-top:15px; background-color: #e8f5e9; border-color: #c8e6c9;">
-            <h3 style="margin:0 0 10px 0; color:#2e7d32; font-size:15px;">🎁 สิทธิ์ที่รวมในราคา</h3>
+            <p class="hint">เลขที่ขีดทับมีผู้เข้าพักแล้ว</p>
+        </section>
+
+        <details class="sheet options">
+            <summary>สิทธิ์ที่รวมในราคาและบริการเสริม</summary>
+            <h3>สิทธิ์ที่รวมในราคา</h3>
             <div class="flex-row">
-                <div class="form-group" style="flex:1;"><label>🛵 มอเตอร์ไซค์</label><select id="benefitMotor"><option value="free">✅ ฟรี (ห้องละ 1 คัน)</option><option value="none">❌ ไม่มี</option></select></div>
-                <div class="form-group" style="flex:1;"><label>🍳 อาหารเช้า</label><select id="benefitBreakfast"><option value="free">✅ ฟรีอาหารเช้า</option><option value="none" selected>❌ ไม่มี</option></select></div>
+                <div class="form-group"><label for="benefitMotor">มอเตอร์ไซค์</label><select id="benefitMotor"><option value="free">ฟรี (ห้องละ 1 คัน)</option><option value="none">ไม่มี</option></select></div>
+                <div class="form-group"><label for="benefitBreakfast">อาหารเช้า</label><select id="benefitBreakfast"><option value="free">ฟรีอาหารเช้า</option><option value="none" selected>ไม่มี</option></select></div>
             </div>
-        </div>
+            <h3>บริการเสริมและส่วนลดพิเศษ</h3>
+            <div class="grid-3">
+                <div class="form-group"><label for="addAdult">ผู้ใหญ่ อายุเกิน 14 ปี (+1,000)</label><input type="number" id="addAdult" value="0"></div>
+                <div class="form-group"><label for="addKidBig">เด็กโต (+600)</label><input type="number" id="addKidBig" value="0"></div>
+                <div class="form-group"><label for="addKidSmall">เด็กเล็ก (+400)</label><input type="number" id="addKidSmall" value="0"></div>
+                <div class="form-group"><label for="addPet">สัตว์เลี้ยง (+500)</label><input type="number" id="addPet" value="0"></div>
+                <div class="form-group"><label for="addMotor">มอไซค์ (+300)</label><input type="number" id="addMotor" value="0"></div>
+                <div class="form-group"><label for="discountVal">ส่วนลด (บาท)</label><input type="number" id="discountVal" value="0"></div>
+            </div>
 
-        <h3>➕ บริการเสริม & ส่วนลดพิเศษ</h3>
-        <div class="grid-3">
-            <div class="form-group"><label>ผู้ใหญ่ อายุเกิน 14 ปี (+1,000)</label><input type="number" id="addAdult" value="0"></div>
-            <div class="form-group"><label>เด็กโต (+600)</label><input type="number" id="addKidBig" value="0"></div>
-            <div class="form-group"><label>เด็กเล็ก (+400)</label><input type="number" id="addKidSmall" value="0"></div>
-            <div class="form-group"><label>สัตว์เลี้ยง (+500)</label><input type="number" id="addPet" value="0"></div>
-            <div class="form-group"><label>มอไซค์ (+300)</label><input type="number" id="addMotor" value="0"></div>
-            <div class="form-group"><label style="color:#e74c3c;">🎁 ส่วนลด</label><input type="number" id="discountVal" value="0"></div>
-        </div>
-
-        <div class="admin-section" style="margin-top:15px; background-color: #fff8e1; border-color: #ffe082;">
-            <h3 style="margin:0 0 10px 0; color:#a96013; font-size:15px;">📝 รายการค่าใช้จ่ายอื่นๆ</h3>
+            <h3>รายการค่าใช้จ่ายอื่น ๆ</h3>
             <div class="flex-row">
-                <div class="form-group" style="flex:2;"><label>รายละเอียด</label><input type="text" id="customExtraName" placeholder="เช่น ค่าเรือ"></div>
-                <div class="form-group" style="flex:1;"><label>จำนวนเงิน (บาท)</label><input type="number" id="customExtraPrice" value="0"></div>
+                <div class="form-group"><label for="customExtraName">รายละเอียด</label><input type="text" id="customExtraName" placeholder="เช่น ค่าเรือ"></div>
+                <div class="form-group"><label for="customExtraPrice">จำนวนเงิน (บาท)</label><input type="number" id="customExtraPrice" value="0"></div>
             </div>
-        </div>
-        <div class="admin-section" style="margin-top:15px;"><div class="form-group"><label>💰 ค่ามัดจำประกัน</label><input type="number" id="manualDeposit" placeholder="ปกติคิด 1000/ห้อง อัตโนมัติ"></div></div>
-        <button class="main-btn" onclick="generate()">🔖 1. ตรวจสอบข้อมูล</button>
+        </details>
+        <div class="sheet"><div class="form-group"><label for="manualDeposit">ค่ามัดจำประกัน</label><input type="number" id="manualDeposit" placeholder="ปกติคิด 1000/ห้อง อัตโนมัติ"></div></div>
+        <button class="main-btn" onclick="generate()">1. ตรวจสอบข้อมูล <svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button>
         <div id="payBox" class="pay-box" style="display:none;"></div>
         <button id="sendLineBtn" class="action-btn" onclick="submitToBackend()" style="display:none;">🚀 2. ยืนยันบันทึกบัญชี & ส่งการ์ด LINE</button>
     </div>
 
-    <div id="manageSection" class="sub-panel"><h2 style="margin-top:0; color: #2980b9; border-left-color: #2980b9;">📋 รายการจองปัจจุบัน</h2><button class="action-btn" onclick="loadBookings()" style="background-color: #3498db; margin-bottom: 15px;">🔄 โหลดรายการล่าสุด</button><div id="loadingManage">⏳ กำลังโหลดรายการจอง...</div><div id="bookingListContainer"></div></div>
+    <div id="manageSection" class="sub-panel">
+        <h2>รายการจองปัจจุบัน</h2>
+        <button class="action-btn" onclick="loadBookings()">โหลดรายการล่าสุด</button>
+        <div id="loadingManage">⏳ กำลังโหลดรายการจอง...</div>
+        <div id="bookingListContainer"></div>
+    </div>
     <div id="calendarSection" class="sub-panel">
         <div class="cal-head">
-            <button class="cal-nav" onclick="shiftCalendarMonth(-1)" aria-label="เดือนก่อน">◀</button>
+            <button class="cal-nav" onclick="shiftCalendarMonth(-1)" aria-label="เดือนก่อน"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
             <h2 id="calTitle">ปฏิทินห้อง</h2>
-            <button class="cal-nav" onclick="shiftCalendarMonth(1)" aria-label="เดือนถัดไป">▶</button>
+            <button class="cal-nav" onclick="shiftCalendarMonth(1)" aria-label="เดือนถัดไป"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
         </div>
-        <div class="cal-legend"><span><i style="background:#253448"></i>มีคนพัก (แตะดูการจอง)</span><span><i style="background:#fff;border:1px solid #d8dde5"></i>ว่าง (แตะเพื่อจอง / Walk-in)</span><span><i style="box-shadow:inset 0 0 0 2px #c87528"></i>วันนี้</span></div>
+        <div class="cal-legend"><span><i style="background:var(--navy)"></i>มีคนพัก (แตะดูการจอง)</span><span><i style="background:#fff;border:1px solid #d8dde5"></i>ว่าง (แตะเพื่อจอง / Walk-in)</span><span><i style="box-shadow:inset 0 0 0 2px var(--gold)"></i>วันนี้</span></div>
         <div id="calStatus" class="cal-note">⏳ กำลังโหลดห้องว่าง...</div>
         <div class="cal-wrap"><table class="cal-table" id="calTable"></table></div>
         <div class="cal-note">ตัวเลขแถวล่าง = จำนวนห้องที่ยังว่างในคืนนั้น (จาก 10 ห้อง) · <a href="#" onclick="loadCalendar(true); return false;">โหลดใหม่</a></div>
     </div>
     <div id="summaryResult"></div>
 </div>
+    <nav class="sn-nav" aria-label="เมนูหลัก">
+        <a href="index.html"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 3l9 7v11h-6v-7H9v7H3Z"/></svg>หน้าหลัก</a>
+        <a href="booking.html" aria-current="page"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2Zm2-3v6m10-6v6M3 10h18m-13 5 3 3 5-5"/></svg>จองห้อง</a>
+        <a href="payment.html"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8V5a2 2 0 0 0-2-2L5 5Q3 5 3 7v12q0 2 2 2h14q2 0 2-2V9q0-2-2-2H4m17 5h-5a2 2 0 0 0 0 5h5"/></svg>รับชำระ</a>
+        <a href="dashboard.html"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 16v-4m5 4V8m5 8V5"/></svg>บัญชี</a>
+    </nav>
 
 <script>
 const BACKEND_URL = "https://script.google.com/macros/s/AKfycbzKj6d7mAV-9SVvIKHA1SyWMJcUFMQ5241Mz5xWTLMtOaPRQgfQFfdaGOqOHRkrShd5/exec";
@@ -296,16 +388,17 @@ async function callAPI(action, payload = {}) {
 }
 // เรียกคำสั่งที่ต้องใช้ PIN แอดมิน: ถ้า PIN ผิด ให้กรอกใหม่ 1 ครั้งแล้วส่งซ้ำ (บันทึกบิลกันซ้ำด้วย requestId อยู่แล้ว)
 async function callWithAdminPin(action, payload) {
-    let pin = getAdminPin(false);
+    let pin = await getAdminPin(false);
     if (!pin) return { status: 'error', code: 'UNAUTHORIZED', saved: false, message: 'ยังไม่ได้ใส่ PIN แอดมิน' };
     let res = await callAPI(action, Object.assign({}, payload, { adminPin: pin }));
     if (res && res.code === 'UNAUTHORIZED') {
-        sessionStorage.removeItem('slipAdminPin');
-        pin = getAdminPin(true);
+        dropAdminPin();
+        pin = await getAdminPin(true);
         if (!pin) return res;
         res = await callAPI(action, Object.assign({}, payload, { adminPin: pin }));
-        if (res && res.code === 'UNAUTHORIZED') sessionStorage.removeItem('slipAdminPin');
+        if (res && res.code === 'UNAUTHORIZED') dropAdminPin();
     }
+    if (res && res.code !== 'UNAUTHORIZED' && res.code !== 'LOCKED' && !isBackendError(res)) adminPinOk();
     return res;
 }
 function isBackendError(res) {
@@ -314,7 +407,11 @@ function isBackendError(res) {
 // อนุมัติสลิปด้วยรหัสสลิปถาวร (POST + PIN แอดมิน) — ไม่ใช้เลขแถว และไม่มีข้อมูลลูกค้าใน URL
 const SLIP_QUEUE_KEY = 'pendingSlipApprovals'; // เก็บแค่ slipId + รหัสบิล (ไม่มีข้อมูลลูกค้า)
 const SLIP_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-function getAdminPin(forcePrompt){
+// PIN แอดมิน: กล่องถาม PIN พร้อมปุ่มสแกนหน้า (sn-pin.js) ; ไม่มีไฟล์นั้น → prompt แบบเดิม
+function dropAdminPin(){ if (window.SNPin) SNPin.drop('slipAdminPin'); else sessionStorage.removeItem('slipAdminPin'); }
+function adminPinOk(){ if (window.SNPin) SNPin.accepted('slipAdminPin'); }
+async function getAdminPin(forcePrompt){
+    if (window.SNPin) return SNPin.get('slipAdminPin', 'กรอก PIN แอดมิน', forcePrompt);
     let pin = sessionStorage.getItem('slipAdminPin');
     if (!pin || forcePrompt) {
         pin = (prompt('กรอก PIN แอดมิน') || '').trim();
@@ -326,7 +423,7 @@ function getAdminPin(forcePrompt){
 async function approveSlip(slipId, groupKey){
     if (!SLIP_ID_RE.test(String(slipId || ''))) return { ok: false, final: true, message: 'ไม่มีรหัสสลิป (เปิดรายการจากหน้า "ตรวจสอบการโอน" อีกครั้ง)' };
     if (!/^\d{10,16}$/.test(String(groupKey || ''))) return { ok: false, final: true, message: 'ไม่มีรหัสบิล' };
-    let pin = getAdminPin(false);
+    let pin = await getAdminPin(false);
     if (!pin) return { ok: false, message: 'ยังไม่ได้กรอก PIN แอดมิน' };
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 30000);
@@ -340,9 +437,10 @@ async function approveSlip(slipId, groupKey){
     } finally { clearTimeout(timer); }
     let j = null; try { j = JSON.parse(text); } catch (e) {}
     if (!ok || !j || typeof j !== 'object') return { ok: false, message: 'ยังยืนยันผลไม่ได้ (' + readableApiError(status, text) + ')' };
+    if (j.status === 'success') adminPinOk();
     if (j.status === 'success' && j.slipId === slipId && j.slipStatus === 'อนุมัติแล้ว' && String(j.bookingGroupKey || '') === String(groupKey)) return { ok: true, alreadyApproved: !!j.alreadyApproved };
     if (j.status === 'success') return { ok: false, message: 'ยังยืนยันผลไม่ได้ (หลังบ้านสลิปตอบรหัสสลิป/รหัสบิลไม่ตรงกับที่ส่งไป)' };
-    if (j.code === 'UNAUTHORIZED') sessionStorage.removeItem('slipAdminPin');
+    if (j.code === 'UNAUTHORIZED') dropAdminPin();
     const final = ['ALREADY_LINKED', 'SLIP_NOT_FOUND', 'SLIP_CANCELLED', 'INVALID_SLIP_ID', 'INVALID_GROUP_KEY'].includes(j.code);
     return { ok: false, final, message: j.message || j.code || 'หลังบ้านไม่ยืนยันการอนุมัติ' };
 }
@@ -390,7 +488,10 @@ function renderSlipQueue(){
         box.appendChild(row);
     });
 }
-window.onload = function() { document.querySelectorAll('.mainRoomType').forEach(sel => handleRoomTypeChange(sel)); const pendingBooking = sessionStorage.getItem('pendingBooking'); if (pendingBooking) { let data = {}; try { data = JSON.parse(pendingBooking) || {}; } catch (e) { sessionStorage.removeItem('pendingBooking'); } if (data.mode === 'edit') { sessionStorage.removeItem('pendingBooking'); renderSlipQueue(); openBookingFromSlip(data.editGroupKey); return; } if(data.name || data.custName) document.getElementById('custName').value = data.name || data.custName; if(data.phone || data.contactSource) document.getElementById('contactSource').value = data.phone || data.contactSource; if(data.line || data.lineName) { document.getElementById('bookingChannel').value = 'online'; toggleWalkinMode(); document.getElementById('lineName').value = data.line || data.lineName; } const slipUrl = safeSlipUrl(data.slip || data.slipUrl); const lineLabel = escapeHtml(data.line || data.lineName || '-'); renderSlipQueue(); if (data.slipId || data.rowId || slipUrl) document.getElementById('pendingSlipArea').innerHTML = `<div class="slip-preview-container" id="slipBox"><div style="flex:1;"><p style="margin:0; font-weight:bold; color:#d35400; font-size:14px;">📢 ข้อมูลรอการจอง (โอนสลิปแล้ว)</p><p style="margin:5px 0; font-size:11px; color:#666;">ส่งมาจาก Line: <b>${lineLabel}</b></p><button onclick="clearPendingData()" style="background:#e74c3c; color:white; border:none; padding:4px 8px; border-radius:5px; font-size:10px; cursor:pointer; margin-top:5px;">ล้างข้อมูลที่ค้างไว้</button></div><div>${slipUrl ? `<a href="${escapeHtml(slipUrl)}" target="_blank" rel="noopener noreferrer" style="background:#fff; border:2px solid #3498db; color:#3498db; padding:10px 15px; border-radius:12px; font-size:13px; font-weight:bold; text-decoration:none; display:inline-flex;">🖼️ คลิกเพื่อดูสลิป</a>` : '<span style="font-size:12px; color:#c0392b;">ไม่มีลิงก์สลิป</span>'}</div></div>`; } if(new URLSearchParams(window.location.search).get('mode') === 'manage') switchMode('manage'); renderSlipQueue(); checkPrefilledLineName(); };
+window.onload = function() { document.querySelectorAll('.mainRoomType').forEach(sel => handleRoomTypeChange(sel)); const pendingBooking = sessionStorage.getItem('pendingBooking'); if (pendingBooking) { let data = {}; try { data = JSON.parse(pendingBooking) || {}; } catch (e) { sessionStorage.removeItem('pendingBooking'); } if (data.mode === 'edit') { sessionStorage.removeItem('pendingBooking'); renderSlipQueue(); openBookingFromSlip(data.editGroupKey); return; } if(data.name || data.custName) document.getElementById('custName').value = data.name || data.custName; if(data.phone || data.contactSource) document.getElementById('contactSource').value = data.phone || data.contactSource; if(data.line || data.lineName) { document.getElementById('bookingChannel').value = 'online'; toggleWalkinMode(); document.getElementById('lineName').value = data.line || data.lineName; } const slipUrl = safeSlipUrl(data.slip || data.slipUrl); const lineLabel = escapeHtml(data.line || data.lineName || '-'); renderSlipQueue(); if (data.slipId || data.rowId || slipUrl) document.getElementById('pendingSlipArea').innerHTML = `<div class="slip-preview-container" id="slipBox"><div style="flex:1;"><p style="margin:0; font-weight:bold; color:var(--orange); font-size:14px;">📢 ข้อมูลรอการจอง (โอนสลิปแล้ว)</p><p style="margin:5px 0; font-size:11px; color:#666;">ส่งมาจาก Line: <b>${lineLabel}</b></p><button onclick="clearPendingData()" style="background:#e74c3c; color:white; border:none; padding:4px 8px; border-radius:5px; font-size:10px; cursor:pointer; margin-top:5px;">ล้างข้อมูลที่ค้างไว้</button></div><div>${slipUrl ? `<a href="${escapeHtml(slipUrl)}" target="_blank" rel="noopener noreferrer" style="background:#fff; border:2px solid #3498db; color:#3498db; padding:10px 15px; border-radius:12px; font-size:13px; font-weight:bold; text-decoration:none; display:inline-flex;">🖼️ คลิกเพื่อดูสลิป</a>` : '<span style="font-size:12px; color:#c0392b;">ไม่มีลิงก์สลิป</span>'}</div></div>`; }
+    if(new URLSearchParams(window.location.search).get('mode') === 'manage') switchMode('manage');
+    else if (!pendingBooking && window.location.hash === '#calendarSection') switchMode('calendar');
+    renderSlipQueue(); checkPrefilledLineName(); };
 function safeSlipUrl(value) { try { const u = new URL(String(value || '').trim()); return u.protocol === 'https:' ? u.href : ''; } catch (e) { return ''; } }
 function clearPendingData(){ sessionStorage.removeItem('pendingBooking'); const box=document.getElementById('pendingSlipArea'); if(box) box.innerHTML=''; }
 // ชีตบางแถวกรอกหลายห้องในช่องเดียว เช่น "1 และ 2" จึงแยกเลขห้อง 1-10 ทุกตัวออกมาเพื่อให้ล็อกห้องครบ
@@ -398,7 +499,39 @@ function normalizeBookedRooms(dict){ const out={}; Object.keys(dict).forEach(dat
 function fetchBookedRooms(){ const cin=document.getElementById('checkIn').value; const cout=document.getElementById('checkOut').value; if(!cin) return; document.getElementById('loadingRooms').style.display='inline'; fetch(`${BACKEND_URL}?action=getBookedRoomsDict&cin=${encodeURIComponent(cin)}&cout=${encodeURIComponent(cout||cin)}${editingGroupKey?'&excludeGroupKey='+encodeURIComponent(editingGroupKey):''}`).then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(res=>{ if(!res||typeof res!=='object'||res.status==='error') throw new Error((res&&res.message)||'ข้อมูลห้องไม่ถูกต้อง'); globalBookedRooms=normalizeBookedRooms(res); applyRoomLocks(); document.getElementById('loadingRooms').style.display='none'; }).catch(err=>{ document.getElementById('loadingRooms').style.display='none'; alert('⚠️ เช็กห้องว่างไม่สำเร็จ ('+err.message+') ห้องที่ถูกจองอาจยังไม่ถูกล็อก กรุณาเลือกวันที่ใหม่อีกครั้ง'); }); }
 function applyRoomLocks(){ const cin=document.getElementById('checkIn').value; const cout=document.getElementById('checkOut').value; if(!cin) return; let checkInDateObj=new Date(cin); if(roomMode==='single'){ let nights=1; if(cout) nights=Math.max(1,Math.ceil((new Date(cout)-new Date(cin))/86400000)); let lockedRoomsForStay=new Set(); for(let n=0;n<nights;n++){ let currentNight=new Date(checkInDateObj); currentNight.setDate(currentNight.getDate()+n); let dateStr=currentNight.getFullYear()+"-"+String(currentNight.getMonth()+1).padStart(2,'0')+"-"+String(currentNight.getDate()).padStart(2,'0'); if(globalBookedRooms[dateStr]) globalBookedRooms[dateStr].forEach(r=>lockedRoomsForStay.add(r)); } document.querySelectorAll('#singleRoomArea .room-cb').forEach(cb=>{ const lbl=cb.parentElement; if(lockedRoomsForStay.has(cb.value)){ cb.disabled=true; cb.checked=false; lbl.classList.add('locked'); lbl.title='ไม่ว่าง'; } else { cb.disabled=false; lbl.classList.remove('locked'); lbl.title=''; } }); } else { document.querySelectorAll('.night-block').forEach(block=>{ const n=parseInt(block.getAttribute('data-night')); let currentNight=new Date(checkInDateObj); currentNight.setDate(currentNight.getDate()+(n-1)); let dateStr=currentNight.getFullYear()+"-"+String(currentNight.getMonth()+1).padStart(2,'0')+"-"+String(currentNight.getDate()).padStart(2,'0'); let lockedRoomsTonight=globalBookedRooms[dateStr]||[]; block.querySelectorAll('.room-cb').forEach(cb=>{ const lbl=cb.parentElement; if(lockedRoomsTonight.includes(cb.value)){ cb.disabled=true; cb.checked=false; lbl.classList.add('locked'); } else { cb.disabled=false; lbl.classList.remove('locked'); } }); }); } document.querySelectorAll('.room-row').forEach(row=>{ const qtyInput=row.querySelector('.roomCount, .mixed-qty'); if(qtyInput) qtyInput.value=row.querySelectorAll('.room-cb:checked').length; }); }
 function switchMode(m){ currentMode=m; document.getElementById('bookingFields').style.display=(m==='booking')?'block':'none'; document.getElementById('manageSection').style.display=(m==='manage')?'block':'none'; document.getElementById('calendarSection').style.display=(m==='calendar')?'block':'none'; document.getElementById('summaryResult').style.display='none'; document.getElementById('sendLineBtn').style.display='none'; [['modeBooking','booking'],['modeManage','manage'],['modeCalendar','calendar']].forEach(([id,k])=>{ const b=document.getElementById(id); if(b) b.classList.toggle('active',k===m); }); if(m==='manage') loadBookings(); if(m==='calendar') loadCalendar(false); }
-function toggleWalkinMode(){ const channel=document.getElementById('bookingChannel').value; if(channel!=='walkin'||!currentPayload) hidePayBox(); const lineGroup=document.getElementById('lineNameGroup'); const sendBtn=document.getElementById('sendLineBtn'); if(channel==='walkin'){ lineGroup.style.display='none'; document.getElementById('lineName').value=''; if(sendBtn.style.display!=='none') sendBtn.innerText='💾 2. บันทึกลงระบบบัญชี'; } else { lineGroup.style.display='block'; if(sendBtn.style.display!=='none') sendBtn.innerText='🚀 2. บันทึกบัญชี & ส่งการ์ด LINE'; } }
+// ปุ่มทั้งสองใช้ค่าและเหตุการณ์ change ของช่องทางเดิม รวมถึงเมื่อเปิดจากปฏิทินหรือแก้ไขบิล
+document.querySelectorAll('[data-channel]').forEach(button => {
+    button.addEventListener('click', () => {
+        const field = document.getElementById('bookingChannel');
+        if (field.value === button.dataset.channel) return;
+        field.value = button.dataset.channel;
+        field.dispatchEvent(new Event('change'));
+    });
+});
+document.querySelectorAll('[data-step]').forEach(button => {
+    button.addEventListener('click', () => {
+        const guests = document.getElementById('totalGuests');
+        if (button.dataset.step === 'up') guests.stepUp();
+        else guests.stepDown();
+    });
+});
+function toggleWalkinMode(){
+    const channel=document.getElementById('bookingChannel').value;
+    document.querySelectorAll('[data-channel]').forEach(button => {
+        button.setAttribute('aria-pressed', String(button.dataset.channel === channel));
+    });
+    if(channel!=='walkin'||!currentPayload) hidePayBox();
+    const lineGroup=document.getElementById('lineNameGroup');
+    const sendBtn=document.getElementById('sendLineBtn');
+    if(channel==='walkin'){
+        lineGroup.style.display='none';
+        document.getElementById('lineName').value='';
+        if(sendBtn.style.display!=='none') sendBtn.innerText='💾 2. บันทึกลงระบบบัญชี';
+    } else {
+        lineGroup.style.display='block';
+        if(sendBtn.style.display!=='none') sendBtn.innerText='🚀 2. บันทึกบัญชี & ส่งการ์ด LINE';
+    }
+}
 function switchType(t){ roomMode=t; document.getElementById('btnSingle').classList.toggle('active',t==='single'); document.getElementById('btnMixed').classList.toggle('active',t==='mixed'); document.getElementById('singleRoomArea').style.display=(t==='single')?'block':'none'; document.getElementById('mixedRoomArea').style.display=(t==='mixed')?'block':'none'; updateNightCount(); }
 function handleRoomTypeChange(selectElem){ const priceInput=selectElem.closest('.room-row').querySelector('input[type="number"]'); if(priceInput) priceInput.value=ROOM_DATA[selectElem.value].price; const row=selectElem.closest('.room-row'); const type=selectElem.value; const container=row.querySelector('.checkbox-container'); const qtyInput=row.querySelector('.roomCount, .mixed-qty'); container.innerHTML=''; qtyInput.value=0; ROOM_NUMBERS[type].forEach(num=>{ const lbl=document.createElement('label'); lbl.className='room-cb-label'; const cb=document.createElement('input'); cb.type='checkbox'; cb.value=num; cb.className='room-cb'; cb.onchange=function(){ if(this.checked) lbl.classList.add('checked'); else lbl.classList.remove('checked'); qtyInput.value=row.querySelectorAll('.room-cb:checked').length; }; lbl.appendChild(cb); lbl.appendChild(document.createTextNode(` ห้อง ${num}`)); container.appendChild(lbl); }); applyRoomLocks(); }
 function addRoomRow(){ const container=document.getElementById('roomRowsContainer'); const newRow=container.firstElementChild.cloneNode(true); newRow.querySelector('.btn-remove').style.display='block'; container.appendChild(newRow); handleRoomTypeChange(newRow.querySelector('.mainRoomType')); }
@@ -430,7 +563,7 @@ function normalizeLegacyBookingResponse(res){
     if (res && res.status === 'success' && !res.line) return Object.assign({ saved: true, legacy: true, line: { status: 'unknown', message: res.message || '' } }, res);
     return res;
 }
-function submitToBackend(){
+async function submitToBackend(){
     if(isSubmittingBooking) return;
     if(!currentPayload){ alert('⚠️ กรุณากดสร้างสรุปการจองก่อน'); return; }
     const phoneErr=phoneProblem(currentPayload.contact); // กันบิลที่ไม่มีเบอร์โทรหลุดไปถึงหลังบ้าน (ปกติถูกกันตั้งแต่ตอนกดสร้างสรุป)
@@ -446,7 +579,7 @@ function submitToBackend(){
     } else delete currentPayload.payments;
     currentPayload.requestId = requestIdFor(currentPayload);
     // บันทึกบิลต้องใช้ PIN แอดมิน (ส่งแยก ไม่ปนในข้อมูลบิล/รหัสคำขอ)
-    if(!getAdminPin(false)){ alert('⚠️ ต้องใส่ PIN แอดมินก่อนบันทึกบิล'); return; }
+    if(!await getAdminPin(false)){ alert('⚠️ ต้องใส่ PIN แอดมินก่อนบันทึกบิล'); return; }
     isSubmittingBooking = true;
     setSendButton('⏳ กำลังบันทึก...', false);
     callWithAdminPin('processBooking', currentPayload)
@@ -537,22 +670,23 @@ function escapeHtml(value) {
 function bookingActionArg(value) {
     return encodeURIComponent(String(value == null ? '' : value));
 }
-function loadBookings(){
+async function loadBookings(){
     const loading = document.getElementById('loadingManage');
     const container = document.getElementById('bookingListContainer');
     loading.style.display = 'block';
     container.innerHTML = '';
     // รายการจองมีชื่อ/เบอร์/LINE ลูกค้า → ต้องใช้ PIN แอดมิน
-    const pin = getAdminPin(false);
+    const pin = await getAdminPin(false);
     if (!pin) { loading.style.display = 'none'; container.innerHTML = bookingPinHtml('ต้องใส่ PIN แอดมินเพื่อดูรายการจอง'); return; }
     callAPI('getActiveBookings', { adminPin: pin }).then(data => {
         loading.style.display = 'none';
         if (data && (data.code === 'UNAUTHORIZED' || data.code === 'LOCKED')) {
-            if (data.code === 'UNAUTHORIZED') sessionStorage.removeItem('slipAdminPin');
+            if (data.code === 'UNAUTHORIZED') dropAdminPin();
             container.innerHTML = bookingPinHtml(data.message || 'PIN แอดมินไม่ถูกต้อง');
             return;
         }
         if (data && !Array.isArray(data) && data.status === 'error') throw new Error(data.message || 'หลังบ้านแจ้งข้อผิดพลาด');
+        if (Array.isArray(data)) adminPinOk();
         if(!Array.isArray(data) || data.length === 0){
             container.innerHTML = '<p style="text-align:center; color:#888;">ไม่พบข้อมูลการจอง</p>';
             return;
@@ -665,13 +799,13 @@ async function openBookingFromSlip(groupKey) {
     };
     if (!/^\d{10,16}$/.test(String(groupKey || ''))) { pickFromList('สลิปนี้ยังไม่ได้ผูกกับบิล (อนุมัติจากระบบเก่า)'); return; }
     let res;
-    let pin = getAdminPin(false);
+    let pin = await getAdminPin(false);
     if (!pin) { pickFromList('ต้องใส่ PIN แอดมินเพื่อเปิดบิล'); return; }
     try {
         res = await callAPI('findBooking', { groupKey: String(groupKey), adminPin: pin });
         if (res && res.code === 'UNAUTHORIZED') {
-            sessionStorage.removeItem('slipAdminPin');
-            pin = getAdminPin(true);
+            dropAdminPin();
+            pin = await getAdminPin(true);
             if (!pin) { pickFromList('ต้องใส่ PIN แอดมินเพื่อเปิดบิล'); return; }
             res = await callAPI('findBooking', { groupKey: String(groupKey), adminPin: pin });
         }
@@ -681,6 +815,7 @@ async function openBookingFromSlip(groupKey) {
         pickFromList(res && res.code === 'NOT_FOUND' ? 'ไม่พบบิลที่ผูกกับสลิปนี้ (อาจถูกยกเลิกแล้ว)' : 'เปิดบิลจากสลิปไม่สำเร็จ (' + ((res && (res.message || res.code)) || 'หลังบ้านตอบไม่ถูกต้อง') + ')');
         return;
     }
+    adminPinOk();
     if (res.edited) alert('ℹ️ บิลนี้ถูกแก้ไขมาก่อน ระบบเปิดฉบับล่าสุด (รหัสบิล ' + res.groupKey + ')');
     editBooking(String(res.groupKey), String(res.name || '-'), restorePhone(res.contact), String(res.lineName || ''));
 }
@@ -701,9 +836,9 @@ function editBooking(groupKey, custName, contact, lineName) {
     fetchBookedRooms();
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
-function cancelBooking(groupKey, custName) {
+async function cancelBooking(groupKey, custName) {
     if(!confirm(`⚠️ ยืนยันยกเลิกบิล ${custName}?`)) return;
-    if(!getAdminPin(false)){ alert('⚠️ ต้องใส่ PIN แอดมินก่อนยกเลิกบิล'); return; }
+    if(!await getAdminPin(false)){ alert('⚠️ ต้องใส่ PIN แอดมินก่อนยกเลิกบิล'); return; }
     callWithAdminPin('cancelBookingRecords', { groupKey }).then(res => {
         if (res && res.code === 'STALE_BOOKING_LIST') { alert('⚠️ ' + res.message); loadBookings(); return; }
         if (isBackendError(res)) throw new Error(res && (res.message || res.error) || 'หลังบ้านไม่ยืนยันการยกเลิก');
@@ -732,7 +867,7 @@ function checkPrefilledLineName(){
 async function loadLineUsers(askPin){
     if(loadingLineUsers) return;
     let pin = sessionStorage.getItem('slipAdminPin'); let typed = false;
-    if(askPin && (!pin || lineUsersPinRejected)){ pin=(prompt('กรอก PIN แอดมินเพื่อโหลดรายชื่อ LINE')||'').trim(); typed = true; }
+    if(askPin && (!pin || lineUsersPinRejected)){ pin = window.SNPin ? await SNPin.get('slipAdminPin', 'กรอก PIN แอดมินเพื่อโหลดรายชื่อ LINE', true) : (prompt('กรอก PIN แอดมินเพื่อโหลดรายชื่อ LINE')||'').trim(); typed = true; }
     if(!pin || (!askPin && lineUsersPinRejected)) return;
     loadingLineUsers = true; setLineStatus('⏳ กำลังโหลดรายชื่อ...', '');
     try{
@@ -743,7 +878,7 @@ async function loadLineUsers(askPin){
             setLineStatus('โหลดรายชื่อไม่สำเร็จ: '+((res&&res.message)||'หลังบ้านยังไม่รองรับ (ต้อง deploy เวอร์ชันใหม่)'), 'warn'); return;
         }
         lineUsersPinRejected = false;
-        if(typed) sessionStorage.setItem('slipAdminPin', pin);
+        if(typed) { sessionStorage.setItem('slipAdminPin', pin); adminPinOk(); }
         lineUserNames = res.users.map(u=>u.name);
         const list = document.getElementById('lineUserOptions'); list.textContent='';
         res.users.forEach(u=>{ const o=document.createElement('option'); o.value=u.name; if(u.lastSeen) o.label='ทักล่าสุด '+u.lastSeen; list.appendChild(o); });

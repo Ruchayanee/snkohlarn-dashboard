@@ -64,6 +64,7 @@
     <div class="notice">AI อ่านเฉพาะข้อมูลสรุป ไม่มีชื่อ เบอร์โทร หรือ LINE ลูกค้า และจะไม่แก้ไขราคา Booking หรือข้อมูลใดอัตโนมัติ</div>
 </main>
 
+<script src="sn-pin.js"></script>
 <script>
 const MANAGEMENT_AI_URL = 'https://script.google.com/macros/s/AKfycbxgQ_XsyiuSUO5VnVDBV4iWmB29g0rmpMZmZhpb5hBS7ZrE3G9lJ0_p0zbMxPkLbKqK/exec';
 let adminPin = sessionStorage.getItem('snManagementAdminPin') || '';
@@ -123,8 +124,10 @@ function addMessage(text, type='bot', sourceText='') {
     chat.scrollTop = chat.scrollHeight;
     return box;
 }
-function ensurePin() {
+// PIN ผู้บริหาร: กล่องถาม PIN พร้อมปุ่มสแกนหน้า (sn-pin.js) ; ไม่มีไฟล์นั้น → prompt แบบเดิม
+async function ensurePin() {
     if(adminPin) return adminPin;
+    if(window.SNPin) { adminPin = await SNPin.get('snManagementAdminPin', 'กรอก PIN สำหรับ Admin / ผู้บริหาร'); return adminPin; }
     const value = prompt('กรอก PIN สำหรับ Admin / ผู้บริหาร');
     if(!value) return '';
     adminPin = value.trim();
@@ -145,7 +148,7 @@ function setBusy(value) {
 async function ask(question) {
     const text = question.trim();
     if(!text || busy) return;
-    const pin = ensurePin();
+    const pin = await ensurePin();
     if(!pin) return;
     addMessage(text, 'user');
     setBusy(true);
@@ -155,11 +158,13 @@ async function ask(question) {
         const data = await askBackend({ action:'askManagementAI', pin, question:text });
         pending.remove();
         if(data.status === 'unauthorized') {
+            if(window.SNPin) SNPin.drop('snManagementAdminPin');
             clearPin();
             addMessage('PIN ไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง');
             return;
         }
         if(data.status !== 'success') throw new Error(data.message || 'AI ตอบกลับไม่สำเร็จ');
+        if(window.SNPin) SNPin.accepted('snManagementAdminPin');
         addMessage(data.answer, 'bot', data.updatedAt ? `อ้างอิงข้อมูลสรุปล่าสุด ${data.updatedAt}` : '');
     } catch(error) {
         pending.remove();
