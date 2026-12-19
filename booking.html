@@ -432,6 +432,14 @@ async function handleBookingResponse(raw){
             switchMode('manage');
             return;
         }
+        // บิลของคำขอนี้ถูกยกเลิก/แก้ไขไปแล้ว → ล้างรหัสคำขอ ไม่ให้กดส่งการ์ดเก่าซ้ำ (กดตรวจสอบใหม่ = บิลใหม่)
+        if (res.code === 'BILL_GONE') {
+            alert('❌ ' + (res.message || 'บิลนี้ถูกยกเลิกหรือแก้ไขไปแล้ว'));
+            if (editingGroupKey) exitEditMode(false);
+            clearRequestId(); currentPayload = null;
+            document.getElementById('sendLineBtn').style.display = 'none'; document.getElementById('summaryResult').style.display = 'none';
+            return;
+        }
         alert('❌ บันทึกไม่สำเร็จ: ' + (res.message || res.code || 'หลังบ้านแจ้งข้อผิดพลาด') + editNote);
         setSendButton(res.retryable ? UNCERTAIN_RETRY_TEXT : '🚀 ยืนยันบันทึกอีกครั้ง', true);
         return;
@@ -591,6 +599,7 @@ function cancelBooking(groupKey, custName) {
     if(!confirm(`⚠️ ยืนยันยกเลิกบิล ${custName}?`)) return;
     if(!getAdminPin(false)){ alert('⚠️ ต้องใส่ PIN แอดมินก่อนยกเลิกบิล'); return; }
     callWithAdminPin('cancelBookingRecords', { groupKey }).then(res => {
+        if (res && res.code === 'STALE_BOOKING_LIST') { alert('⚠️ ' + res.message); loadBookings(); return; }
         if (isBackendError(res)) throw new Error(res && (res.message || res.error) || 'หลังบ้านไม่ยืนยันการยกเลิก');
         alert('✅ ยกเลิกบิลสำเร็จ');
         loadBookings();
