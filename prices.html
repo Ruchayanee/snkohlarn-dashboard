@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="robots" content="noindex,nofollow">
     <title>ราคาห้อง - SN Kohlarn</title>
-    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <script src="sn-pin.js"></script>
     <style>
         :root { --ink:#17283d; --navy:#172f48; --muted:#59697c; --cream:#f8f5f0; --edge:#d6d3cc; --line:#e8e1d7; --gold:#b68a4a; --green:#20715b; --blue:#2259a6; --danger:#aa433b; --shadow:0 4px 18px #17283d0a; }
@@ -63,6 +63,35 @@
         .when { margin:8px 0 0; font-size:14px; color:#99510d; }
         .past { opacity:.65; }
         .add { width:100%; min-height:52px; border:1px dashed var(--gold); color:#82591f; font-weight:500; margin-bottom:14px; }
+        .month { display:flex; align-items:center; gap:6px; }
+        .month h2 { flex:1; text-align:center; }
+        .month button { width:44px; height:44px; display:grid; place-items:center; border:1px solid var(--line); border-radius:50%; }
+        .month button:disabled { opacity:.35; }
+        .types { display:flex; background:#ebe8e2; padding:4px; border-radius:13px; gap:4px; margin:12px 0; }
+        .types button { flex:1; min-width:0; min-height:44px; padding:4px 2px; font-size:13px; font-weight:500; line-height:1.2; color:var(--muted); background:none; border-radius:10px; }
+        .types button[aria-pressed=true] { background:white; color:var(--navy); box-shadow:0 1px 4px #17283d1a; }
+        .cal { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; }
+        .cal .dow { text-align:center; font-size:12px; color:var(--muted); padding:2px 0; }
+        .cal button { min-height:56px; padding:4px 0; border:1px solid var(--line); border-radius:10px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; }
+        .cal b { font-size:15px; font-weight:500; line-height:1.2; }
+        .cal span { font-size:12px; line-height:1.2; color:var(--muted); }
+        .cal .day { background:#e2eef8; border-color:#a9c8e6; }
+        .cal .day span { color:var(--blue); font-weight:600; }
+        .cal .hol { background:#fcf0da; border-color:#e3c58c; }
+        .cal .hol span { color:#7a430c; }
+        .cal button:disabled { opacity:.35; }
+        .cal button[aria-pressed=true] { outline:3px solid var(--navy); outline-offset:-1px; }
+        .legend { display:flex; flex-wrap:wrap; gap:4px 14px; margin:12px 0 0; font-size:13px; color:var(--muted); }
+        .legend i { display:inline-block; width:13px; height:13px; border-radius:4px; border:1px solid var(--edge); vertical-align:-2px; margin-right:5px; }
+        .legend .day { background:#e2eef8; border-color:#a9c8e6; } .legend .hol { background:#fcf0da; border-color:#e3c58c; }
+        .picked { border-top:1px solid var(--line); margin-top:14px; padding-top:14px; }
+        .picked h3 { margin:0; font-size:17px; font-weight:600; }
+        .row { display:flex; gap:10px; margin-top:14px; }
+        .row button { flex:1; min-height:46px; border:1px solid var(--edge); font-size:15px; font-weight:500; }
+        summary { font-size:18px; font-weight:600; min-height:44px; display:flex; align-items:center; justify-content:space-between; gap:10px; list-style:none; }
+        summary::-webkit-details-marker { display:none; }
+        summary::after { content:"แสดง"; font-size:14px; font-weight:500; color:var(--blue); }
+        details[open] summary::after { content:"ซ่อน"; }
         .list-head { display:flex; align-items:baseline; justify-content:space-between; gap:4px 10px; flex-wrap:wrap; margin:20px 0 10px; }
         .list-head p { flex-basis:100%; }
         .note { background:#fcf0da; color:#7a430c; border-radius:12px; padding:10px 14px; margin-bottom:12px; font-size:14px; }
@@ -88,14 +117,25 @@
         <div id="notes"></div>
         <div class="card"><label class="switch"><span>ให้บอทบอกราคาลูกค้า<small>ใน LINE และเพจ Facebook</small></span><input type="checkbox" id="enabled" role="switch"></label></div>
         <section class="card">
-            <h2>ราคาปกติ</h2>
-            <p class="hint">บาทต่อห้องต่อคืน ใส่ครั้งเดียวใช้ได้ตลอด ช่องที่เว้นว่าง แอดมินแจ้งราคาเอง</p>
+            <div class="month">
+                <button type="button" id="prevM" aria-label="เดือนก่อน"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+                <h2 id="monthName" aria-live="polite"></h2>
+                <button type="button" id="nextM" aria-label="เดือนถัดไป"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+            </div>
+            <div class="types" id="types" role="group" aria-label="แบบห้องที่แสดงในปฏิทิน"></div>
+            <div class="cal" id="cal"></div>
+            <p class="legend"><span><i class="day"></i>ราคารายวัน</span><span><i class="hol"></i>วันหยุดพิเศษ</span><span><i></i>ราคาปกติ</span></p>
+            <div id="picked" class="picked"></div>
+        </section>
+        <div class="list-head"><h2 id="holTitle"></h2><p class="hint">ใส่ครั้งเดียวได้หลายคืน ถ้าเว้นราคาไว้ บอทจะไม่บอกราคาคืนนั้น</p></div>
+        <div id="specials"></div>
+        <button type="button" class="add" id="addBtn">+ เพิ่มวันหยุดพิเศษ</button>
+        <details class="card" id="normalBox">
+            <summary>ราคาปกติ</summary>
+            <p class="hint">ใช้กับวันที่ไม่ได้ใส่ราคาไว้ในปฏิทิน เป็นบาทต่อห้องต่อคืน ช่องที่เว้นว่าง แอดมินแจ้งราคาเอง</p>
             <div class="grid" id="normal"></div>
             <label class="field">เงื่อนไขที่ลูกค้าเห็น (ไม่ใส่ก็ได้)<input type="text" id="cond" maxlength="200" placeholder="เช่น ไม่รวมอาหารเช้า"></label>
-        </section>
-        <div class="list-head"><h2>วันพิเศษ</h2><p class="hint">ใช้แทนราคาปกติในคืนนั้น ถ้าเว้นราคาไว้ บอทจะไม่บอกราคาคืนนั้น</p></div>
-        <div id="specials"></div>
-        <button type="button" class="add" id="addBtn">+ เพิ่มวันพิเศษ</button>
+        </details>
     </main>
 </div>
 <div class="save-bar" id="saveBar" hidden><div><span id="saveMsg" role="status"></span><button type="button" class="btn" id="saveBtn" disabled>บันทึกราคา</button></div></div>
@@ -111,9 +151,12 @@ const API_TIMEOUT_MS = 45000;
 const TH_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const TH_DAYS = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
 const $ = id => document.getElementById(id);
-let data = null, dirty = false, saving = false;
+const TH_MONTHS_FULL = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+const TYPE_SHORT = { sea: 'Deluxe' };
+let data = null, dirty = false, saving = false, month = '', type = '', sel = [];
 
 function make(tag, props, kids) { const e = Object.assign(document.createElement(tag), props || {}); (kids || []).forEach(k => e.append(k)); return e; }
+function fill(box, kids) { while (box.firstChild) box.removeChild(box.firstChild); kids.forEach(k => box.append(k)); }
 function todayKey() { return new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10); } // เวลาไทย
 function thaiDay(k) { const d = new Date(k + 'T00:00:00Z'); return TH_DAYS[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + TH_MONTHS[d.getUTCMonth()] + ' ' + (d.getUTCFullYear() + 543); }
 function nightsText(s) {
@@ -164,48 +207,113 @@ function say(text, cls) { $('saveMsg').textContent = text; $('saveMsg').classNam
 function touched() { dirty = true; $('saveBtn').disabled = saving; say('มีการแก้ไขที่ยังไม่ได้บันทึก'); }
 // ช่องราคา: รับเฉพาะตัวเลข แสดงคั่นหลักพันเมื่อออกจากช่อง ; ผิดช่วง → กรอบแดง
 function priceOk(v) { return v === '' || (Number(v) >= 100 && Number(v) <= 100000); }
-function priceInput(obj, key, label) {
+function priceInput(obj, key, label, opt) { // opt: { hint: ข้อความในช่องว่าง, on: เรียกเมื่อแก้ }
+    opt = opt || {};
     const show = v => v === '' || v == null ? '' : Number(v).toLocaleString('en-US');
-    const i = make('input', { type: 'text', inputMode: 'numeric', className: 'price', placeholder: 'แอดมินแจ้ง', value: show(obj[key]), autocomplete: 'off' });
+    const i = make('input', { type: 'text', inputMode: 'numeric', className: 'price', placeholder: opt.hint || 'แอดมินแจ้ง', value: show(obj[key]), autocomplete: 'off' });
     i.setAttribute('aria-label', label);
     i.addEventListener('focus', () => { i.value = obj[key] === '' || obj[key] == null ? '' : String(obj[key]); i.select(); });
     i.addEventListener('input', () => {
         const v = i.value.replace(/[๐-๙]/g, c => '๐๑๒๓๔๕๖๗๘๙'.indexOf(c)).replace(/\D/g, '').slice(0, 6);
-        i.value = v; obj[key] = v === '' ? '' : Number(v); i.classList.remove('bad'); touched();
+        i.value = v; obj[key] = v === '' ? '' : Number(v); i.classList.remove('bad'); if (opt.on) opt.on(obj[key]); touched();
     });
     i.addEventListener('blur', () => { i.value = show(obj[key]); i.classList.toggle('bad', !priceOk(obj[key])); });
     return i;
 }
 function roomLabel(t) { return make('div', { className: 'room', textContent: t.label }, t.cap ? [make('small', { textContent: t.cap + ' ท่าน' })] : []); }
 function renderNormal() {
-    const g = $('normal'); g.replaceChildren(make('div'), make('div', { className: 'th', textContent: 'คืนอาทิตย์–พฤหัส' }), make('div', { className: 'th', textContent: 'คืนศุกร์–เสาร์' }));
-    data.types.forEach(t => g.append(roomLabel(t), priceInput(data.normal.weekday, t.key, t.label + ' คืนอาทิตย์ถึงพฤหัส'), priceInput(data.normal.weekend, t.key, t.label + ' คืนศุกร์และเสาร์')));
+    const g = $('normal'), on = { on: renderCal }; fill(g, [make('div'), make('div', { className: 'th', textContent: 'คืนอาทิตย์–พฤหัส' }), make('div', { className: 'th', textContent: 'คืนศุกร์–เสาร์' })]);
+    data.types.forEach(t => g.append(roomLabel(t), priceInput(data.normal.weekday, t.key, t.label + ' คืนอาทิตย์ถึงพฤหัส', on), priceInput(data.normal.weekend, t.key, t.label + ' คืนศุกร์และเสาร์', on)));
 }
+// ---------- ปฏิทินราคารายวัน ----------
+function iso(d) { return d.toISOString().slice(0, 10); }
+function addMonth(m, n) { const d = new Date(m + '-01T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() + n); return iso(d).slice(0, 7); }
+function monthLast(m) { const d = new Date(m + '-01T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() + 1); d.setUTCDate(0); return iso(d); }
+function dow(k) { return new Date(k + 'T00:00:00Z').getUTCDay(); }
+function dayOf(k) { return data.days.find(x => x.date === k); }
+function spanOf(s) { return Date.parse((s.to || s.from) + 'T00:00:00Z') - Date.parse(s.from + 'T00:00:00Z'); }
+function holidayOf(k) { return data.specials.filter(s => s.from && s.from <= k && k <= (s.to || s.from)).sort((a, b) => spanOf(a) - spanOf(b))[0]; }
+function blank(v) { return v === '' || v == null; }
+// ราคาของคืนนั้นถ้าไม่มีราคารายวัน (ลำดับเดียวกับบอท: วันหยุดช่วงสั้นกว่า → ราคาปกติ)
+function basePrice(k, t) { const h = holidayOf(k); const v = h ? h.prices[t] : data.normal[dow(k) >= 5 ? 'weekend' : 'weekday'][t]; return blank(v) ? '' : v; }
+function setDay(k, t, v) {
+    let d = dayOf(k);
+    if (!d) { if (v === '') return; d = { date: k, prices: {} }; data.days.push(d); }
+    d.prices[t] = v;
+    if (data.types.every(x => blank(d.prices[x.key]))) data.days.splice(data.days.indexOf(d), 1);
+}
+function renderTypes() {
+    fill($('types'), data.types.map(t => { const b = make('button', { type: 'button', textContent: TYPE_SHORT[t.key] || t.label }); b.setAttribute('aria-pressed', String(t.key === type)); b.addEventListener('click', () => { type = t.key; renderTypes(); renderCal(); }); return b; }));
+}
+function renderCal() {
+    const now = todayKey(), p = month.split('-').map(Number), last = Number(monthLast(month).slice(8)), kids = TH_DAYS.map(d => make('div', { className: 'dow', textContent: d }));
+    $('monthName').textContent = TH_MONTHS_FULL[p[1] - 1] + ' ' + (p[0] + 543);
+    $('prevM').disabled = month <= now.slice(0, 7); $('nextM').disabled = month >= addMonth(now.slice(0, 7), 12);
+    for (let i = 0; i < dow(month + '-01'); i++) kids.push(make('div'));
+    for (let n = 1; n <= last; n++) {
+        const k = month + '-' + String(n).padStart(2, '0'), d = dayOf(k), own = d && !blank(d.prices[type]), h = holidayOf(k), v = own ? d.prices[type] : basePrice(k, type);
+        const b = make('button', { type: 'button', className: own ? 'day' : h ? 'hol' : '', disabled: k < now }, [make('b', { textContent: n }), make('span', { textContent: v === '' ? '–' : Number(v).toLocaleString('en-US') })]);
+        b.dataset.date = k; b.setAttribute('aria-pressed', String(sel.includes(k)));
+        b.setAttribute('aria-label', thaiDay(k) + (h ? ' ' + (h.name || 'วันหยุดพิเศษ') : '') + ' ' + (v === '' ? 'ยังไม่มีราคา' : v + ' บาท'));
+        b.addEventListener('click', () => { sel = sel.includes(k) ? sel.filter(x => x !== k) : sel.concat(k).sort(); renderCal(); renderPicked(); const again = $('cal').querySelector('[data-date="' + k + '"]'); if (again) again.focus({ preventScroll: true }); });
+        kids.push(b);
+    }
+    fill($('cal'), kids);
+}
+function renderPicked() {
+    const box = $('picked');
+    if (!sel.length) { fill(box, [make('p', { className: 'hint', textContent: 'แตะวันในปฏิทินเพื่อใส่ราคา เลือกหลายวันพร้อมกันได้' })]); return; }
+    const names = Array.from(new Set(sel.map(k => (holidayOf(k) || {}).name).filter(Boolean)));
+    const title = sel.length === 1 ? 'คืน' + thaiDay(sel[0]) : sel.length + ' คืน: ' + sel.map(k => Number(k.slice(8))).join(', ') + ' ' + TH_MONTHS[Number(month.slice(5)) - 1];
+    const inputs = data.types.map(t => {
+        const own = sel.map(k => { const d = dayOf(k); return d && !blank(d.prices[t.key]) ? d.prices[t.key] : ''; }), same = own.every(v => v === own[0]);
+        const base = Array.from(new Set(sel.map(k => basePrice(k, t.key)))), box1 = { v: same ? own[0] : '' };
+        const hint = !same ? 'หลายราคา' : base.length > 1 ? 'ตามราคาเดิม' : base[0] === '' ? 'แอดมินแจ้ง' : Number(base[0]).toLocaleString('en-US');
+        return make('label', { className: 'field', textContent: t.label }, [priceInput(box1, 'v', title + ' ' + t.label, { hint, on: v => { sel.forEach(k => setDay(k, t.key, v)); renderCal(); } })]);
+    });
+    const clear = make('button', { type: 'button', textContent: 'ล้างราคารายวัน' }), done = make('button', { type: 'button', textContent: 'เลือกวันอื่น' });
+    clear.disabled = !sel.some(dayOf);
+    clear.addEventListener('click', () => { data.days = data.days.filter(d => !sel.includes(d.date)); renderCal(); renderPicked(); touched(); });
+    done.addEventListener('click', () => { sel = []; renderCal(); renderPicked(); });
+    fill(box, [make('h3', { textContent: title }), make('p', { className: 'hint', textContent: (names.length ? names.join(', ') + ' · ' : '') + 'ช่องที่เว้นว่างใช้ราคาสีจาง' }), make('div', { className: 'two' }, inputs), make('div', { className: 'row' }, [clear, done])]);
+}
+function renderMonth() { renderCal(); renderPicked(); renderSpecials(); }
+function goMonth(n) { month = addMonth(month, n); sel = []; renderMonth(); }
+
 function specialCard(s) {
     const when = make('p', { className: 'when', textContent: nightsText(s) });
     const card = make('section', { className: 'card' + (s.from && (s.to || s.from) < todayKey() ? ' past' : '') });
-    const name = make('input', { type: 'text', value: s.name || '', maxLength: 60, placeholder: 'ชื่อวันพิเศษ เช่น ตรุษจีน' });
-    name.setAttribute('aria-label', 'ชื่อวันพิเศษ'); name.addEventListener('input', () => { s.name = name.value; touched(); });
+    const name = make('input', { type: 'text', value: s.name || '', maxLength: 60, placeholder: 'ชื่อวันหยุด เช่น ตรุษจีน' });
+    name.setAttribute('aria-label', 'ชื่อวันหยุดพิเศษ'); name.addEventListener('input', () => { s.name = name.value; touched(); });
     const del = make('button', { type: 'button', className: 'del', textContent: 'ลบ' });
-    del.addEventListener('click', () => { if (!confirm('ลบ "' + (s.name || 'วันพิเศษ') + '" ? (มีผลเมื่อกดบันทึกราคา)')) return; data.specials.splice(data.specials.indexOf(s), 1); renderSpecials(); touched(); });
+    del.addEventListener('click', () => { if (!confirm('ลบ "' + (s.name || 'วันหยุดพิเศษ') + '" ? (มีผลเมื่อกดบันทึกราคา)')) return; data.specials.splice(data.specials.indexOf(s), 1); renderMonth(); touched(); });
     const date = (key, label) => {
         const i = make('input', { type: 'date', value: s[key] || '' });
-        i.addEventListener('change', () => { s[key] = i.value; if (key === 'from') toInput.min = i.value; when.textContent = nightsText(s); i.classList.remove('bad'); touched(); });
+        i.addEventListener('change', () => { s[key] = i.value; if (key === 'from') toInput.min = i.value; when.textContent = nightsText(s); i.classList.remove('bad'); renderCal(); renderPicked(); touched(); });
         return [make('label', { className: 'field', textContent: label }, [i]), i];
     };
     const [fromBox] = date('from', 'คืนแรก'), [toBox, toInput] = date('to', 'คืนสุดท้าย');
     toInput.min = s.from || '';
     card.append(make('div', { className: 'sp-head' }, [name, del]), make('div', { className: 'two' }, [fromBox, toBox]), when,
-        make('div', { className: 'two' }, data.types.map(t => make('label', { className: 'field', textContent: t.label }, [priceInput(s.prices, t.key, (s.name || 'วันพิเศษ') + ' ' + t.label)]))));
+        make('div', { className: 'two' }, data.types.map(t => make('label', { className: 'field', textContent: t.label }, [priceInput(s.prices, t.key, (s.name || 'วันหยุดพิเศษ') + ' ' + t.label, { on: () => { renderCal(); renderPicked(); } })]))));
     if (s.cond) { const c = make('input', { type: 'text', value: s.cond, maxLength: 200 }); c.addEventListener('input', () => { s.cond = c.value; touched(); }); card.append(make('label', { className: 'field', textContent: 'เงื่อนไขเฉพาะช่วงนี้' }, [c])); }
     return card;
 }
-function renderSpecials() { $('specials').replaceChildren(...(data.specials.length ? data.specials.map(specialCard) : [make('div', { className: 'empty', textContent: 'ยังไม่มีวันพิเศษ' })])); }
+// วันหยุดพิเศษที่อยู่ในเดือนที่เปิดดู (รวมช่วงที่คาบเกี่ยวเดือน และรายการที่ยังไม่ใส่วันที่)
+function renderSpecials() {
+    const a = month + '-01', z = monthLast(month), list = data.specials.filter(s => !s.from || (s.from <= z && (s.to || s.from) >= a)), p = month.split('-').map(Number);
+    $('holTitle').textContent = 'วันหยุดพิเศษเดือน' + TH_MONTHS_FULL[p[1] - 1];
+    fill($('specials'), list.length ? list.map(specialCard) : [make('div', { className: 'empty', textContent: 'เดือนนี้ยังไม่มีวันหยุดพิเศษ' })]);
+}
 function show(res) {
     data = res; dirty = false;
-    $('notes').replaceChildren(...(res.warnings || []).map(w => make('div', { className: 'note', textContent: w })));
+    data.days = data.days || []; data.specials.forEach(x => { x.to = x.to || x.from; });
+    if (!month || month < todayKey().slice(0, 7)) month = todayKey().slice(0, 7);
+    if (!data.types.some(t => t.key === type)) type = data.types[0].key;
+    fill($('notes'), (res.warnings || []).map(w => make('div', { className: 'note', textContent: w })));
     $('enabled').checked = !!res.enabled; $('cond').value = res.cond || '';
-    renderNormal(); renderSpecials();
+    renderNormal(); renderTypes(); renderMonth();
+    if (!Object.keys(data.normal).some(k => data.types.some(t => !blank(data.normal[k][t.key])))) $('normalBox').open = true;
     $('state').hidden = true; $('editor').hidden = false; $('saveBar').hidden = false; $('saveBtn').disabled = true;
 }
 async function load() {
@@ -214,13 +322,13 @@ async function load() {
     catch (e) {
         $('state').className = 'err';
         const again = make('button', { type: 'button', className: 'btn', textContent: 'ลองใหม่' }); again.addEventListener('click', load);
-        $('state').replaceChildren(make('p', { textContent: e.message }), again);
+        fill($('state'), [make('p', { textContent: e.message }), again]);
     }
 }
 function problem() {
-    const all = [['คืนอาทิตย์–พฤหัส', data.normal.weekday], ['คืนศุกร์–เสาร์', data.normal.weekend]].concat(data.specials.map(s => [s.name || 'วันพิเศษ', s.prices]));
+    const all = [['คืนอาทิตย์–พฤหัส', data.normal.weekday], ['คืนศุกร์–เสาร์', data.normal.weekend]].concat(data.specials.map(s => [s.name || 'วันหยุดพิเศษ', s.prices]), data.days.map(d => ['คืน' + thaiDay(d.date), d.prices]));
     for (const [n, p] of all) for (const t of data.types) if (!priceOk(p[t.key] == null ? '' : p[t.key])) return n + ' · ' + t.label + ': ราคาต้องอยู่ระหว่าง 100–100,000';
-    for (const s of data.specials) { if (!s.from) return (s.name || 'วันพิเศษ') + ': กรุณาใส่คืนแรก'; if (s.to && s.to < s.from) return (s.name || 'วันพิเศษ') + ': คืนสุดท้ายต้องไม่ก่อนคืนแรก'; }
+    for (const s of data.specials) { if (!s.from) return (s.name || 'วันหยุดพิเศษ') + ': กรุณาใส่คืนแรก'; if (s.to && s.to < s.from) return (s.name || 'วันหยุดพิเศษ') + ': คืนสุดท้ายต้องไม่ก่อนคืนแรก'; }
     return '';
 }
 async function save() {
@@ -228,7 +336,7 @@ async function save() {
     const p = problem(); if (p) { say(p, 'bad'); return; }
     saving = true; $('saveBtn').disabled = true; $('editor').inert = true; say('กำลังบันทึก...');
     try {
-        show(await callWithPin('saveRoomPrices', { rev: data.rev, enabled: $('enabled').checked, normal: data.normal, cond: $('cond').value, weekendCond: data.weekendCond, specials: data.specials }));
+        show(await callWithPin('saveRoomPrices', { rev: data.rev, enabled: $('enabled').checked, normal: data.normal, cond: $('cond').value, weekendCond: data.weekendCond, days: data.days, specials: data.specials }));
         say(data.enabled ? 'บันทึกแล้ว บอทใช้ราคานี้ทันที' : 'บันทึกแล้ว บอทยังไม่บอกราคา (ปิดอยู่)', 'ok');
     } catch (e) {
         say(e.message, 'bad'); $('saveBtn').disabled = false;
@@ -237,11 +345,13 @@ async function save() {
 }
 $('enabled').addEventListener('change', touched);
 $('cond').addEventListener('input', touched);
-$('addBtn').addEventListener('click', () => {
-    const s = { name: '', from: '', to: '', cond: '', prices: {} }; data.types.forEach(t => { s.prices[t.key] = ''; });
-    data.specials.push(s); renderSpecials(); touched();
+$('addBtn').addEventListener('click', () => { // เลือกวันในปฏิทินไว้ → ใส่วันที่ให้เลย
+    const s = { name: '', from: sel[0] || '', to: sel[sel.length - 1] || '', cond: '', prices: {} }; data.types.forEach(t => { s.prices[t.key] = ''; });
+    data.specials.push(s); renderMonth(); touched();
     const last = $('specials').lastElementChild; last.scrollIntoView({ block: 'center' }); last.querySelector('input').focus({ preventScroll: true });
 });
+$('prevM').addEventListener('click', () => goMonth(-1));
+$('nextM').addEventListener('click', () => goMonth(1));
 $('saveBtn').addEventListener('click', save);
 window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 load();
