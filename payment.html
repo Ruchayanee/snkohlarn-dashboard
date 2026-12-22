@@ -442,6 +442,7 @@ function renderBill() {
             </svg>
             <div><h3>${escapeHtml(b.name)}</h3><small>${escapeHtml(thaiDate(b.checkIn))} – ${escapeHtml(thaiDate(b.checkOut))}${b.walkin ? ' · Walk-in' : ''}</small>
                 <div class="due">ยอดที่ต้องรับ<strong>${money(unpaidTotal)}</strong></div>
+                ${b.deposit ? `<small>${b.deposit.prepaid ? 'จ่ายค่าประกันตอนจองแล้ว' : 'รับค่าประกันแล้ว (' + escapeHtml(b.deposit.method) + ')'} ${money(b.deposit.amount)} ไม่ต้องเก็บซ้ำ</small>` : ''}
             </div>
             <span class="quantity">${b.payRooms.length} ห้อง</span>
         </div>
