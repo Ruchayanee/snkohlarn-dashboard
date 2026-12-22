@@ -72,7 +72,7 @@
         .types button[aria-pressed=true] { background:white; color:var(--navy); box-shadow:0 1px 4px #17283d1a; }
         .cal { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; }
         .cal .dow { text-align:center; font-size:12px; color:var(--muted); padding:2px 0; }
-        .cal button { min-height:56px; padding:4px 0; border:1px solid var(--line); border-radius:10px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; }
+        .cal button { min-height:66px; padding:4px 0; border:1px solid var(--line); border-radius:10px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; }
         .cal b { font-size:15px; font-weight:500; line-height:1.2; }
         .cal span { font-size:12px; line-height:1.2; color:var(--muted); }
         .cal .day { background:#e2eef8; border-color:#a9c8e6; }
@@ -81,6 +81,12 @@
         .cal .hol span { color:#7a430c; }
         .cal button:disabled { opacity:.35; }
         .cal button[aria-pressed=true] { outline:3px solid var(--navy); outline-offset:-1px; }
+        .cal small { font-size:11px; line-height:1.2; color:var(--muted); }
+        .cal small.few { color:var(--danger); font-weight:600; }
+        .tips h3 { margin:14px 0 0; font-size:15px; font-weight:600; }
+        .tips h3 + p { margin-top:0; }
+        .chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+        .chips button { min-height:44px; padding:6px 12px; border:1px solid var(--edge); font-size:14px; }
         .legend { display:flex; flex-wrap:wrap; gap:4px 14px; margin:12px 0 0; font-size:13px; color:var(--muted); }
         .legend i { display:inline-block; width:13px; height:13px; border-radius:4px; border:1px solid var(--edge); vertical-align:-2px; margin-right:5px; }
         .legend .day { background:#e2eef8; border-color:#a9c8e6; } .legend .hol { background:#fcf0da; border-color:#e3c58c; }
@@ -129,6 +135,7 @@
             <div class="quick" id="quick"></div>
             <div class="quick-foot"><p class="hint" id="quickFrom"></p><button type="button" id="quickEdit">แก้ราคา</button></div>
         </section>
+        <section class="card tips" id="tips" hidden></section>
         <section class="card" id="calCard">
             <div class="month">
                 <button type="button" id="prevM" aria-label="เดือนก่อน"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
@@ -137,6 +144,7 @@
             </div>
             <div class="types" id="types" role="group" aria-label="แบบห้องที่แสดงในปฏิทิน"></div>
             <div class="cal" id="cal"></div>
+            <p class="hint" style="margin-top:10px">จำนวนห้องว่างนับรวมทุกแบบห้อง</p>
             <p class="legend"><span><i class="day"></i>ราคารายวัน</span><span><i class="hol"></i>วันหยุดพิเศษ</span><span><i></i>ราคาปกติ</span></p>
             <div id="picked" class="picked"></div>
         </section>
@@ -166,7 +174,7 @@ const TH_DAYS = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
 const $ = id => document.getElementById(id);
 const TH_MONTHS_FULL = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
 const TYPE_SHORT = { sea: 'Deluxe' };
-let data = null, dirty = false, saving = false, month = '', type = '', sel = [], quick = 1;
+let data = null, dirty = false, saving = false, month = '', type = '', sel = [], quick = 1, booked = null;
 
 function make(tag, props, kids) { const e = Object.assign(document.createElement(tag), props || {}); (kids || []).forEach(k => e.append(k)); return e; }
 function fill(box, kids) { while (box.firstChild) box.removeChild(box.firstChild); kids.forEach(k => box.append(k)); }
@@ -258,6 +266,39 @@ function setDay(k, t, v) {
 function renderTypes() {
     fill($('types'), data.types.map(t => { const b = make('button', { type: 'button', textContent: TYPE_SHORT[t.key] || t.label }); b.setAttribute('aria-pressed', String(t.key === type)); b.addEventListener('click', () => { type = t.key; renderTypes(); renderCal(); }); return b; }));
 }
+// ---------- ห้องว่างจริงจากรายการจอง (null = โหลดไม่ได้/ยังไม่มา → ไม่แสดง) ----------
+const ROOM_NOS = { std: [1, 2, 3, 4, 5], jac: [6, 7], fam: [8, 9], sea: [10] };
+function lockedOn(k) { return new Set((booked[k] || []).join(',').match(/\d+/g) || []); }
+function freeOn(k, t) { if (!booked) return null; const l = lockedOn(k); return [].concat(...(t ? [ROOM_NOS[t] || []] : Object.values(ROOM_NOS))).filter(n => !l.has(String(n))).length; }
+function priceOf(k, t) { const d = dayOf(k); return d && !blank(d.prices[t]) ? d.prices[t] : basePrice(k, t); }
+async function loadBooked() {
+    try { const res = await fetch(BACKEND_URL + '?action=getBookedRoomsDict'); const j = await res.json(); if (j && typeof j === 'object' && !Array.isArray(j) && !j.status) { booked = j; if (data) { renderCal(); renderPicked(); } } } catch (e) {}
+}
+// คืนที่ควรดูราคาใน 30 คืนข้างหน้า: ไม่มีราคาเลย / เหลือน้อย / ใกล้ถึงแต่ยังว่างมาก — เป็นข้อมูลให้ตัดสินใจ ไม่แก้ราคาเอง
+function renderTips() {
+    const none = [], few = [], many = [], t0 = Date.parse(todayKey() + 'T00:00:00Z');
+    for (let i = 0; i < 30; i++) {
+        const k = iso(new Date(t0 + i * 864e5)), n = freeOn(k), open = data.types.filter(t => !booked || freeOn(k, t.key) > 0);
+        if (n === 0) continue;
+        if (!open.some(t => priceOf(k, t.key) !== '')) none.push([k, '']);
+        if (n !== null && n <= 3) few.push([k, 'เหลือ ' + n]); else if (n !== null && n >= 8 && i < 7) many.push([k, 'ว่าง ' + n]);
+    }
+    const group = (title, hint, list) => !list.length ? [] : [make('h3', { textContent: title }), make('p', { className: 'hint', textContent: hint }), make('div', { className: 'chips' }, list.slice(0, 6).map(([k, x]) => {
+        const b = make('button', { type: 'button', textContent: thaiDay(k).replace(/ \d{4}$/, '') + (x ? ' · ' + x : '') }); b.addEventListener('click', () => openDay(k)); return b; }).concat(list.length > 6 ? [make('span', { className: 'hint', textContent: 'และอีก ' + (list.length - 6) + ' คืน' })] : []))];
+    const any = p => data.types.some(t => !blank(p[t.key]));
+    if (!any(data.normal.weekday) && !any(data.normal.weekend) && !data.days.length && !data.specials.some(x => any(x.prices))) { // ยังไม่เคยใส่ราคาเลย → พาไปเริ่ม
+        const go = make('button', { type: 'button', textContent: 'ใส่ราคาปกติ' });
+        go.addEventListener('click', () => { $('normalBox').open = true; $('normalBox').scrollIntoView({ block: 'start' }); $('normal').querySelector('input').focus({ preventScroll: true }); });
+        $('tips').hidden = false; fill($('tips'), [make('h2', { textContent: 'ยังไม่ได้ใส่ราคา' }), make('p', { className: 'hint', textContent: 'เริ่มจากราคาปกติก่อน ปฏิทินจะขึ้นราคาให้ทุกวันที่ไม่ใช่วันหยุดพิเศษ' }), make('div', { className: 'chips' }, [go])]);
+        return;
+    }
+    const kids = [].concat(group('ยังไม่มีราคา', 'บอทจะให้แอดมินแจ้งราคาเอง', none), group('เหลือห้องน้อย', 'ลองดูว่าควรปรับราคาขึ้นไหม', few), group('ใกล้ถึงแล้วแต่ยังว่างมาก', 'ลองดูว่าควรทำราคาพิเศษไหม', many));
+    $('tips').hidden = !kids.length; fill($('tips'), kids.length ? [make('h2', { textContent: 'คืนที่ควรดูราคา' })].concat(kids) : []);
+}
+function openDay(k) {
+    month = k.slice(0, 7); sel = [k]; renderMonth();
+    $('picked').scrollIntoView({ block: 'center' }); $('picked').querySelector('input').focus({ preventScroll: true });
+}
 function renderCal() {
     const now = todayKey(), p = month.split('-').map(Number), last = Number(monthLast(month).slice(8)), kids = TH_DAYS.map(d => make('div', { className: 'dow', textContent: d }));
     $('monthName').textContent = TH_MONTHS_FULL[p[1] - 1] + ' ' + (p[0] + 543);
@@ -265,14 +306,14 @@ function renderCal() {
     for (let i = 0; i < dow(month + '-01'); i++) kids.push(make('div'));
     for (let n = 1; n <= last; n++) {
         const k = month + '-' + String(n).padStart(2, '0'), d = dayOf(k), own = d && !blank(d.prices[type]), h = holidayOf(k), v = own ? d.prices[type] : basePrice(k, type);
-        const b = make('button', { type: 'button', className: own ? 'day' : h ? 'hol' : '', disabled: k < now }, [make('b', { textContent: n }), make('span', { textContent: v === '' ? '–' : Number(v).toLocaleString('en-US') })]);
+        const b = make('button', { type: 'button', className: own ? 'day' : h ? 'hol' : '', disabled: k < now }, [make('b', { textContent: n }), make('span', { textContent: v === '' ? '–' : Number(v).toLocaleString('en-US') })].concat(booked && k >= now ? [make('small', { className: freeOn(k) <= 3 ? 'few' : '', textContent: freeOn(k) ? 'ว่าง ' + freeOn(k) : 'เต็ม' })] : []));
         b.dataset.date = k; b.setAttribute('aria-pressed', String(sel.includes(k)));
-        b.setAttribute('aria-label', thaiDay(k) + (h ? ' ' + (h.name || 'วันหยุดพิเศษ') : '') + ' ' + (v === '' ? 'ยังไม่มีราคา' : v + ' บาท'));
+        b.setAttribute('aria-label', thaiDay(k) + (h ? ' ' + (h.name || 'วันหยุดพิเศษ') : '') + ' ' + (v === '' ? 'ยังไม่มีราคา' : v + ' บาท') + (booked ? ' ว่าง ' + freeOn(k) + ' ห้อง' : ''));
         b.addEventListener('click', () => { sel = sel.includes(k) ? sel.filter(x => x !== k) : sel.concat(k).sort(); renderCal(); renderPicked(); const again = $('cal').querySelector('[data-date="' + k + '"]'); if (again) again.focus({ preventScroll: true }); });
         kids.push(b);
     }
     fill($('cal'), kids);
-    renderQuick();
+    renderQuick(); renderTips();
 }
 // ---------- ราคาวันนี้ / พรุ่งนี้ (0 = วันนี้, 1 = พรุ่งนี้) ----------
 function quickKey() { return iso(new Date(Date.parse(todayKey() + 'T00:00:00Z') + quick * 86400e3)); }
@@ -298,7 +339,7 @@ function renderPicked() {
     clear.disabled = !sel.some(dayOf);
     clear.addEventListener('click', () => { data.days = data.days.filter(d => !sel.includes(d.date)); renderCal(); renderPicked(); touched(); });
     done.addEventListener('click', () => { sel = []; renderCal(); renderPicked(); });
-    fill(box, [make('h3', { textContent: title }), make('p', { className: 'hint', textContent: (names.length ? names.join(', ') + ' · ' : '') + 'ช่องที่เว้นว่างใช้ราคาสีจาง' }), make('div', { className: 'two' }, inputs), make('div', { className: 'row' }, [clear, done])]);
+    fill(box, [make('h3', { textContent: title }), make('p', { className: 'hint', textContent: (names.length ? names.join(', ') + ' · ' : '') + (booked && sel.length === 1 ? 'ว่าง ' + freeOn(sel[0]) + ' จาก 10 ห้อง · ' : '') + 'ช่องที่เว้นว่างใช้ราคาสีจาง' }), make('div', { className: 'two' }, inputs), make('div', { className: 'row' }, [clear, done])]);
 }
 function renderMonth() { renderCal(); renderPicked(); renderSpecials(); }
 function goMonth(n) { month = addMonth(month, n); sel = []; renderMonth(); }
@@ -373,15 +414,12 @@ $('addBtn').addEventListener('click', () => { // เลือกวันใน�
     data.specials.push(s); renderMonth(); touched();
     const last = $('specials').lastElementChild; last.scrollIntoView({ block: 'center' }); last.querySelector('input').focus({ preventScroll: true });
 });
-$('quickEdit').addEventListener('click', () => {
-    const k = quickKey(); month = k.slice(0, 7); sel = [k]; renderMonth();
-    $('picked').scrollIntoView({ block: 'center' }); $('picked').querySelector('input').focus({ preventScroll: true });
-});
+$('quickEdit').addEventListener('click', () => openDay(quickKey()));
 $('prevM').addEventListener('click', () => goMonth(-1));
 $('nextM').addEventListener('click', () => goMonth(1));
 $('saveBtn').addEventListener('click', save);
 window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
-load();
+load(); loadBooked();
 </script>
 </body>
 </html>
