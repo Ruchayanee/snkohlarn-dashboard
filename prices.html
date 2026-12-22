@@ -84,6 +84,13 @@
         .legend { display:flex; flex-wrap:wrap; gap:4px 14px; margin:12px 0 0; font-size:13px; color:var(--muted); }
         .legend i { display:inline-block; width:13px; height:13px; border-radius:4px; border:1px solid var(--edge); vertical-align:-2px; margin-right:5px; }
         .legend .day { background:#e2eef8; border-color:#a9c8e6; } .legend .hol { background:#fcf0da; border-color:#e3c58c; }
+        .quick { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:12px 0 0; }
+        .quick div { background:var(--cream); border-radius:12px; padding:9px 12px; font-size:13px; color:var(--muted); line-height:1.35; }
+        .quick b { display:block; font-size:20px; font-weight:600; color:var(--ink); }
+        .quick b.none { font-size:15px; font-weight:500; color:#7a430c; }
+        .quick-foot { display:flex; align-items:center; gap:10px; margin-top:12px; }
+        .quick-foot p { flex:1; margin:0; }
+        .quick-foot button { min-height:44px; padding:0 16px; border:1px solid var(--edge); font-weight:500; font-size:15px; }
         .picked { border-top:1px solid var(--line); margin-top:14px; padding-top:14px; }
         .picked h3 { margin:0; font-size:17px; font-weight:600; }
         .row { display:flex; gap:10px; margin-top:14px; }
@@ -116,7 +123,13 @@
     <main id="editor" hidden>
         <div id="notes"></div>
         <div class="card"><label class="switch"><span>ให้บอทบอกราคาลูกค้า<small>ใน LINE และเพจ Facebook</small></span><input type="checkbox" id="enabled" role="switch"></label></div>
-        <section class="card">
+        <section class="card" aria-label="ราคาวันนี้และพรุ่งนี้">
+            <div class="types" id="quickTabs" role="group" aria-label="เลือกวัน" style="margin-top:0"></div>
+            <h2 id="quickDay"></h2>
+            <div class="quick" id="quick"></div>
+            <div class="quick-foot"><p class="hint" id="quickFrom"></p><button type="button" id="quickEdit">แก้ราคา</button></div>
+        </section>
+        <section class="card" id="calCard">
             <div class="month">
                 <button type="button" id="prevM" aria-label="เดือนก่อน"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
                 <h2 id="monthName" aria-live="polite"></h2>
@@ -153,7 +166,7 @@ const TH_DAYS = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
 const $ = id => document.getElementById(id);
 const TH_MONTHS_FULL = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
 const TYPE_SHORT = { sea: 'Deluxe' };
-let data = null, dirty = false, saving = false, month = '', type = '', sel = [];
+let data = null, dirty = false, saving = false, month = '', type = '', sel = [], quick = 1;
 
 function make(tag, props, kids) { const e = Object.assign(document.createElement(tag), props || {}); (kids || []).forEach(k => e.append(k)); return e; }
 function fill(box, kids) { while (box.firstChild) box.removeChild(box.firstChild); kids.forEach(k => box.append(k)); }
@@ -259,6 +272,16 @@ function renderCal() {
         kids.push(b);
     }
     fill($('cal'), kids);
+    renderQuick();
+}
+// ---------- ราคาวันนี้ / พรุ่งนี้ (0 = วันนี้, 1 = พรุ่งนี้) ----------
+function quickKey() { return iso(new Date(Date.parse(todayKey() + 'T00:00:00Z') + quick * 86400e3)); }
+function renderQuick() {
+    const k = quickKey(), d = dayOf(k), h = holidayOf(k), own = d && data.types.some(t => !blank(d.prices[t.key]));
+    fill($('quickTabs'), ['วันนี้', 'พรุ่งนี้'].map((n, i) => { const b = make('button', { type: 'button', textContent: n }); b.setAttribute('aria-pressed', String(i === quick)); b.addEventListener('click', () => { quick = i; renderQuick(); $('quickTabs').children[i].focus(); }); return b; }));
+    $('quickDay').textContent = 'คืน' + thaiDay(k);
+    fill($('quick'), data.types.map(t => { const v = d && !blank(d.prices[t.key]) ? d.prices[t.key] : basePrice(k, t.key); return make('div', {}, [t.label, make('b', { className: v === '' ? 'none' : '', textContent: v === '' ? 'แอดมินแจ้ง' : Number(v).toLocaleString('en-US') + ' บาท' })]); }));
+    $('quickFrom').textContent = own ? 'มีราคารายวัน' : h ? 'ราคา' + (h.name || 'วันหยุดพิเศษ') : 'ราคาปกติ';
 }
 function renderPicked() {
     const box = $('picked');
@@ -349,6 +372,10 @@ $('addBtn').addEventListener('click', () => { // เลือกวันใน�
     const s = { name: '', from: sel[0] || '', to: sel[sel.length - 1] || '', cond: '', prices: {} }; data.types.forEach(t => { s.prices[t.key] = ''; });
     data.specials.push(s); renderMonth(); touched();
     const last = $('specials').lastElementChild; last.scrollIntoView({ block: 'center' }); last.querySelector('input').focus({ preventScroll: true });
+});
+$('quickEdit').addEventListener('click', () => {
+    const k = quickKey(); month = k.slice(0, 7); sel = [k]; renderMonth();
+    $('picked').scrollIntoView({ block: 'center' }); $('picked').querySelector('input').focus({ preventScroll: true });
 });
 $('prevM').addEventListener('click', () => goMonth(-1));
 $('nextM').addEventListener('click', () => goMonth(1));
