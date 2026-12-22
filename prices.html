@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="robots" content="noindex,nofollow">
+    <title>ราคาห้อง - SN Kohlarn</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <script src="sn-pin.js"></script>
+    <style>
+        :root { --ink:#17283d; --navy:#172f48; --muted:#59697c; --cream:#f8f5f0; --edge:#d6d3cc; --line:#e8e1d7; --gold:#b68a4a; --green:#20715b; --blue:#2259a6; --danger:#aa433b; --shadow:0 4px 18px #17283d0a; }
+        * { box-sizing:border-box; }
+        body { margin:0; color:var(--ink); background:var(--cream); font:400 16px/1.5 'Kanit','Noto Sans Thai',Thonburi,sans-serif; font-variant-numeric:tabular-nums; }
+        button, input, select { font:inherit; color:inherit; }
+        button, summary, select { cursor:pointer; }
+        button, a, input, select { touch-action:manipulation; }
+        button:disabled { cursor:default; }
+        :focus-visible { outline:3px solid #b17c31; outline-offset:2px; }
+        ::selection { background:#ffe0a0; color:#312010; }
+        .sn-icon { display:inline-block; flex:none; width:22px; height:22px; vertical-align:middle; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; fill:none; }
+        @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; } }
+
+        .sn-nav { position:fixed; z-index:20; inset:auto 0 0; display:grid; grid-template-columns:repeat(4,minmax(0,145px)); justify-content:center; border-top:1px solid var(--line); background:#fff; box-shadow:0 -5px 22px #17283d06; padding-bottom:env(safe-area-inset-bottom); }
+        .sn-nav a { display:flex; flex-direction:column; align-items:center; justify-content:center; position:relative; min-height:66px; color:var(--muted); gap:3px; text-decoration:none; font-size:12px; font-weight:500; }
+        .sn-nav a[aria-current], .sn-nav a:hover { color:#82591f; }
+        .sn-nav a[aria-current]::before { content:""; position:absolute; inset:-1px auto auto; width:36px; height:3px; background:var(--gold); border-radius:4px; }
+        html { scroll-padding-bottom:calc(84px + env(safe-area-inset-bottom)); }
+        body { padding:0 16px calc(94px + env(safe-area-inset-bottom)); }
+        .sn-head { display:flex; align-items:center; gap:10px; min-height:70px; }
+        .sn-head h1 { margin:0; font-size:22px; font-weight:600; line-height:1.35; }
+        .btn-back-home { display:grid; place-items:center; flex:none; width:44px; height:44px; background:white; border-radius:50%; border:1px solid var(--line); color:var(--navy); }
+        .btn-back-home:hover { border-color:var(--gold); }
+        @media (max-width:359px) { body { padding-inline:12px; } }
+        .sn-waves { position:absolute; right:0; bottom:8%; width:88%; height:72%; opacity:.14; color:#f5d295; pointer-events:none; }
+        .wrap { max-width:560px; margin:auto; }
+        button { border:0; border-radius:12px; background:white; }
+        body { padding-bottom:calc(168px + env(safe-area-inset-bottom)); }
+        .card { background:white; border-radius:16px; padding:16px; box-shadow:var(--shadow); margin-bottom:14px; }
+        .card h2, .list-head h2 { margin:0; font-size:18px; font-weight:600; }
+        .hint { margin:4px 0 0; color:var(--muted); font-size:14px; }
+        .switch { display:flex; align-items:center; gap:12px; cursor:pointer; }
+        .switch span { flex:1; font-weight:500; }
+        .switch small { display:block; font-weight:400; color:var(--muted); font-size:13px; }
+        .switch input { appearance:none; -webkit-appearance:none; flex:none; width:52px; height:30px; margin:0; border-radius:20px; background:#c9c5bd; position:relative; cursor:pointer; transition:background .15s; }
+        .switch input::before { content:""; position:absolute; top:3px; left:3px; width:24px; height:24px; border-radius:50%; background:white; transition:transform .15s; }
+        .switch input:checked { background:var(--green); }
+        .switch input:checked::before { transform:translateX(22px); }
+        .grid { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr); gap:10px 8px; align-items:center; margin-top:14px; }
+        .grid .th { font-size:13px; color:var(--muted); text-align:center; line-height:1.3; }
+        .grid .room { font-weight:500; line-height:1.25; }
+        .grid .room small { display:block; color:var(--muted); font-size:12px; font-weight:400; }
+        input[type=text], input[type=date] { width:100%; min-width:0; min-height:48px; border:1px solid var(--edge); border-radius:12px; background:white; padding:8px 10px; font-size:16px; }
+        input.price { text-align:right; font-weight:600; font-size:18px; background:#fffaf0; }
+        input.price::placeholder { color:#6f7a87; font-weight:400; font-size:13px; }
+        input.bad { border-color:var(--danger); box-shadow:0 0 0 1px var(--danger); }
+        .field { display:block; margin-top:14px; font-size:14px; color:var(--muted); }
+        .field input { margin-top:4px; color:var(--ink); }
+        .two { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; }
+        .two .field { margin-top:12px; }
+        .sp-head { display:flex; align-items:center; gap:8px; }
+        .sp-head input { flex:1; font-weight:600; }
+        .del { flex:none; min-height:48px; padding:0 14px; color:var(--danger); border:1px solid var(--edge); font-size:14px; }
+        .when { margin:8px 0 0; font-size:14px; color:#99510d; }
+        .past { opacity:.65; }
+        .add { width:100%; min-height:52px; border:1px dashed var(--gold); color:#82591f; font-weight:500; margin-bottom:14px; }
+        .list-head { display:flex; align-items:baseline; justify-content:space-between; gap:4px 10px; flex-wrap:wrap; margin:20px 0 10px; }
+        .list-head p { flex-basis:100%; }
+        .note { background:#fcf0da; color:#7a430c; border-radius:12px; padding:10px 14px; margin-bottom:12px; font-size:14px; }
+        .empty, .err { color:var(--muted); font-size:15px; text-align:center; padding:28px 0; }
+        .err { color:var(--danger); }
+        .btn { min-height:50px; padding:10px 18px; font-weight:600; background:var(--navy); color:white; }
+        .btn:disabled { background:#e4e0d8; color:#59697c; }
+        .save-bar { position:fixed; z-index:19; left:0; right:0; bottom:calc(66px + env(safe-area-inset-bottom)); background:#fffffff5; border-top:1px solid var(--line); padding:10px 16px; }
+        .save-bar > div { max-width:560px; margin:auto; display:flex; align-items:center; gap:12px; }
+        #saveMsg { flex:1; font-size:14px; line-height:1.35; color:var(--muted); }
+        #saveMsg.ok { color:var(--green); font-weight:500; }
+        #saveMsg.bad { color:var(--danger); font-weight:500; }
+    </style>
+</head>
+<body>
+<div class="wrap">
+    <header class="sn-head">
+        <a href="index.html" class="btn-back-home" aria-label="กลับหน้าหลัก"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></a>
+        <h1>ราคาห้อง</h1>
+    </header>
+    <div id="state" class="empty">กำลังโหลดราคา...</div>
+    <main id="editor" hidden>
+        <div id="notes"></div>
+        <div class="card"><label class="switch"><span>ให้บอทบอกราคาลูกค้า<small>ใน LINE และเพจ Facebook</small></span><input type="checkbox" id="enabled" role="switch"></label></div>
+        <section class="card">
+            <h2>ราคาปกติ</h2>
+            <p class="hint">บาทต่อห้องต่อคืน ใส่ครั้งเดียวใช้ได้ตลอด ช่องที่เว้นว่าง แอดมินแจ้งราคาเอง</p>
+            <div class="grid" id="normal"></div>
+            <label class="field">เงื่อนไขที่ลูกค้าเห็น (ไม่ใส่ก็ได้)<input type="text" id="cond" maxlength="200" placeholder="เช่น ไม่รวมอาหารเช้า"></label>
+        </section>
+        <div class="list-head"><h2>วันพิเศษ</h2><p class="hint">ใช้แทนราคาปกติในคืนนั้น ถ้าเว้นราคาไว้ บอทจะไม่บอกราคาคืนนั้น</p></div>
+        <div id="specials"></div>
+        <button type="button" class="add" id="addBtn">+ เพิ่มวันพิเศษ</button>
+    </main>
+</div>
+<div class="save-bar" id="saveBar" hidden><div><span id="saveMsg" role="status"></span><button type="button" class="btn" id="saveBtn" disabled>บันทึกราคา</button></div></div>
+    <nav class="sn-nav" aria-label="เมนูหลัก">
+        <a href="index.html"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 3l9 7v11h-6v-7H9v7H3Z"/></svg>หน้าหลัก</a>
+        <a href="booking.html"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2Zm2-3v6m10-6v6M3 10h18m-13 5 3 3 5-5"/></svg>จองห้อง</a>
+        <a href="payment.html"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8V5a2 2 0 0 0-2-2L5 5Q3 5 3 7v12q0 2 2 2h14q2 0 2-2V9q0-2-2-2H4m17 5h-5a2 2 0 0 0 0 5h5"/></svg>รับชำระ</a>
+        <a href="dashboard.html"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 16v-4m5 4V8m5 8V5"/></svg>บัญชี</a>
+    </nav>
+<script>
+const BACKEND_URL = "https://script.google.com/macros/s/AKfycbzKj6d7mAV-9SVvIKHA1SyWMJcUFMQ5241Mz5xWTLMtOaPRQgfQFfdaGOqOHRkrShd5/exec";
+const API_TIMEOUT_MS = 45000;
+const TH_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+const TH_DAYS = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+const $ = id => document.getElementById(id);
+let data = null, dirty = false, saving = false;
+
+function make(tag, props, kids) { const e = Object.assign(document.createElement(tag), props || {}); (kids || []).forEach(k => e.append(k)); return e; }
+function todayKey() { return new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10); } // เวลาไทย
+function thaiDay(k) { const d = new Date(k + 'T00:00:00Z'); return TH_DAYS[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + TH_MONTHS[d.getUTCMonth()] + ' ' + (d.getUTCFullYear() + 543); }
+function nightsText(s) {
+    if (!s.from) return 'ใส่วันที่ของคืนที่พัก';
+    const to = s.to || s.from;
+    if (to < s.from) return 'วันสุดท้ายต้องไม่ก่อนวันแรก';
+    return (to === s.from ? 'คืน' + thaiDay(s.from) : 'คืน' + thaiDay(s.from) + ' ถึงคืน' + thaiDay(to)) + (to < todayKey() ? ' (ผ่านไปแล้ว)' : '');
+}
+async function callAPI(action, payload) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
+    let response;
+    try {
+        response = await fetch(BACKEND_URL, { method: 'POST', body: JSON.stringify({ action, data: payload || {} }), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: controller.signal });
+    } catch (e) {
+        throw new Error(e.name === 'AbortError' ? 'หลังบ้านตอบช้าเกินไป กรุณาโหลดใหม่ก่อนกดซ้ำ' : 'เชื่อมต่ออินเทอร์เน็ต/หลังบ้านไม่ได้');
+    } finally { clearTimeout(timer); }
+    const text = await response.text();
+    if (!response.ok) throw new Error('หลังบ้านขัดข้อง (HTTP ' + response.status + ')');
+    try { return JSON.parse(text); } catch (e) { throw new Error('หลังบ้านตอบกลับในรูปแบบที่อ่านไม่ได้'); }
+}
+// PIN แอดมินใช้ร่วมกับหน้า Booking (sessionStorage เดียวกัน)
+function dropAdminPin() { if (window.SNPin) SNPin.drop('slipAdminPin'); else sessionStorage.removeItem('slipAdminPin'); }
+async function getAdminPin(force) {
+    if (window.SNPin) return SNPin.get('slipAdminPin', 'กรอก PIN แอดมิน', force);
+    let pin = sessionStorage.getItem('slipAdminPin');
+    if (!pin || force) { pin = (prompt('กรอก PIN แอดมิน') || '').trim(); if (!pin) return ''; sessionStorage.setItem('slipAdminPin', pin); }
+    return pin;
+}
+async function callWithPin(action, payload) {
+    let pin = await getAdminPin(false);
+    if (!pin) throw new Error('ต้องใส่ PIN แอดมินก่อน');
+    let res = await callAPI(action, Object.assign({}, payload, { adminPin: pin }));
+    if (res && res.code === 'UNAUTHORIZED') {
+        dropAdminPin();
+        pin = await getAdminPin(true);
+        if (!pin) throw new Error('PIN แอดมินไม่ถูกต้อง');
+        res = await callAPI(action, Object.assign({}, payload, { adminPin: pin }));
+        if (res && res.code === 'UNAUTHORIZED') { dropAdminPin(); throw new Error('PIN แอดมินไม่ถูกต้อง'); }
+    }
+    if (!res || res.status === 'error') { const err = new Error(res && res.message || 'หลังบ้านไม่สำเร็จ'); err.code = res && res.code; throw err; }
+    if (window.SNPin) SNPin.accepted('slipAdminPin');
+    return res;
+}
+
+
+function say(text, cls) { $('saveMsg').textContent = text; $('saveMsg').className = cls || ''; }
+function touched() { dirty = true; $('saveBtn').disabled = saving; say('มีการแก้ไขที่ยังไม่ได้บันทึก'); }
+// ช่องราคา: รับเฉพาะตัวเลข แสดงคั่นหลักพันเมื่อออกจากช่อง ; ผิดช่วง → กรอบแดง
+function priceOk(v) { return v === '' || (Number(v) >= 100 && Number(v) <= 100000); }
+function priceInput(obj, key, label) {
+    const show = v => v === '' || v == null ? '' : Number(v).toLocaleString('en-US');
+    const i = make('input', { type: 'text', inputMode: 'numeric', className: 'price', placeholder: 'แอดมินแจ้ง', value: show(obj[key]), autocomplete: 'off' });
+    i.setAttribute('aria-label', label);
+    i.addEventListener('focus', () => { i.value = obj[key] === '' || obj[key] == null ? '' : String(obj[key]); i.select(); });
+    i.addEventListener('input', () => {
+        const v = i.value.replace(/[๐-๙]/g, c => '๐๑๒๓๔๕๖๗๘๙'.indexOf(c)).replace(/\D/g, '').slice(0, 6);
+        i.value = v; obj[key] = v === '' ? '' : Number(v); i.classList.remove('bad'); touched();
+    });
+    i.addEventListener('blur', () => { i.value = show(obj[key]); i.classList.toggle('bad', !priceOk(obj[key])); });
+    return i;
+}
+function roomLabel(t) { return make('div', { className: 'room', textContent: t.label }, t.cap ? [make('small', { textContent: t.cap + ' ท่าน' })] : []); }
+function renderNormal() {
+    const g = $('normal'); g.replaceChildren(make('div'), make('div', { className: 'th', textContent: 'คืนอาทิตย์–พฤหัส' }), make('div', { className: 'th', textContent: 'คืนศุกร์–เสาร์' }));
+    data.types.forEach(t => g.append(roomLabel(t), priceInput(data.normal.weekday, t.key, t.label + ' คืนอาทิตย์ถึงพฤหัส'), priceInput(data.normal.weekend, t.key, t.label + ' คืนศุกร์และเสาร์')));
+}
+function specialCard(s) {
+    const when = make('p', { className: 'when', textContent: nightsText(s) });
+    const card = make('section', { className: 'card' + (s.from && (s.to || s.from) < todayKey() ? ' past' : '') });
+    const name = make('input', { type: 'text', value: s.name || '', maxLength: 60, placeholder: 'ชื่อวันพิเศษ เช่น ตรุษจีน' });
+    name.setAttribute('aria-label', 'ชื่อวันพิเศษ'); name.addEventListener('input', () => { s.name = name.value; touched(); });
+    const del = make('button', { type: 'button', className: 'del', textContent: 'ลบ' });
+    del.addEventListener('click', () => { if (!confirm('ลบ "' + (s.name || 'วันพิเศษ') + '" ? (มีผลเมื่อกดบันทึกราคา)')) return; data.specials.splice(data.specials.indexOf(s), 1); renderSpecials(); touched(); });
+    const date = (key, label) => {
+        const i = make('input', { type: 'date', value: s[key] || '' });
+        i.addEventListener('change', () => { s[key] = i.value; if (key === 'from') toInput.min = i.value; when.textContent = nightsText(s); i.classList.remove('bad'); touched(); });
+        return [make('label', { className: 'field', textContent: label }, [i]), i];
+    };
+    const [fromBox] = date('from', 'คืนแรก'), [toBox, toInput] = date('to', 'คืนสุดท้าย');
+    toInput.min = s.from || '';
+    card.append(make('div', { className: 'sp-head' }, [name, del]), make('div', { className: 'two' }, [fromBox, toBox]), when,
+        make('div', { className: 'two' }, data.types.map(t => make('label', { className: 'field', textContent: t.label }, [priceInput(s.prices, t.key, (s.name || 'วันพิเศษ') + ' ' + t.label)]))));
+    if (s.cond) { const c = make('input', { type: 'text', value: s.cond, maxLength: 200 }); c.addEventListener('input', () => { s.cond = c.value; touched(); }); card.append(make('label', { className: 'field', textContent: 'เงื่อนไขเฉพาะช่วงนี้' }, [c])); }
+    return card;
+}
+function renderSpecials() { $('specials').replaceChildren(...(data.specials.length ? data.specials.map(specialCard) : [make('div', { className: 'empty', textContent: 'ยังไม่มีวันพิเศษ' })])); }
+function show(res) {
+    data = res; dirty = false;
+    $('notes').replaceChildren(...(res.warnings || []).map(w => make('div', { className: 'note', textContent: w })));
+    $('enabled').checked = !!res.enabled; $('cond').value = res.cond || '';
+    renderNormal(); renderSpecials();
+    $('state').hidden = true; $('editor').hidden = false; $('saveBar').hidden = false; $('saveBtn').disabled = true;
+}
+async function load() {
+    $('state').hidden = false; $('state').className = 'empty'; $('state').textContent = 'กำลังโหลดราคา...'; $('editor').hidden = true; $('saveBar').hidden = true;
+    try { show(await callWithPin('getRoomPrices', {})); say('ราคาล่าสุดจากระบบ'); }
+    catch (e) {
+        $('state').className = 'err';
+        const again = make('button', { type: 'button', className: 'btn', textContent: 'ลองใหม่' }); again.addEventListener('click', load);
+        $('state').replaceChildren(make('p', { textContent: e.message }), again);
+    }
+}
+function problem() {
+    const all = [['คืนอาทิตย์–พฤหัส', data.normal.weekday], ['คืนศุกร์–เสาร์', data.normal.weekend]].concat(data.specials.map(s => [s.name || 'วันพิเศษ', s.prices]));
+    for (const [n, p] of all) for (const t of data.types) if (!priceOk(p[t.key] == null ? '' : p[t.key])) return n + ' · ' + t.label + ': ราคาต้องอยู่ระหว่าง 100–100,000';
+    for (const s of data.specials) { if (!s.from) return (s.name || 'วันพิเศษ') + ': กรุณาใส่คืนแรก'; if (s.to && s.to < s.from) return (s.name || 'วันพิเศษ') + ': คืนสุดท้ายต้องไม่ก่อนคืนแรก'; }
+    return '';
+}
+async function save() {
+    if (saving || !data) return;
+    const p = problem(); if (p) { say(p, 'bad'); return; }
+    saving = true; $('saveBtn').disabled = true; $('editor').inert = true; say('กำลังบันทึก...');
+    try {
+        show(await callWithPin('saveRoomPrices', { rev: data.rev, enabled: $('enabled').checked, normal: data.normal, cond: $('cond').value, weekendCond: data.weekendCond, specials: data.specials }));
+        say(data.enabled ? 'บันทึกแล้ว บอทใช้ราคานี้ทันที' : 'บันทึกแล้ว บอทยังไม่บอกราคา (ปิดอยู่)', 'ok');
+    } catch (e) {
+        say(e.message, 'bad'); $('saveBtn').disabled = false;
+        if (e.code === 'STALE' && confirm(e.message + '\n\nโหลดราคาล่าสุดตอนนี้? (ที่แก้ไว้ในหน้านี้จะหายไป)')) { dirty = false; load(); }
+    } finally { saving = false; $('editor').inert = false; }
+}
+$('enabled').addEventListener('change', touched);
+$('cond').addEventListener('input', touched);
+$('addBtn').addEventListener('click', () => {
+    const s = { name: '', from: '', to: '', cond: '', prices: {} }; data.types.forEach(t => { s.prices[t.key] = ''; });
+    data.specials.push(s); renderSpecials(); touched();
+    const last = $('specials').lastElementChild; last.scrollIntoView({ block: 'center' }); last.querySelector('input').focus({ preventScroll: true });
+});
+$('saveBtn').addEventListener('click', save);
+window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+load();
+</script>
+</body>
+</html>

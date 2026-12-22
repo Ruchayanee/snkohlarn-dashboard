@@ -94,6 +94,7 @@
         .links .label { flex:1; }
         .btn-dash { --tone:#e5ecf7; --shade:#284e80; }
         .btn-verify { --tone:#fcf0da; --shade:#99510d; }
+        .btn-price { --tone:#e2eef8; --shade:#2259a6; }
         .btn-cafe { --tone:#f1e7dd; --shade:#85502c; }
         .btn-assistant { --tone:#ebe7fb; --shade:#6147aa; }
         .btn-face { --tone:#e3f1ec; --shade:#20715b; width:100%; text-align:left; color:var(--ink); }
@@ -214,6 +215,7 @@
     <div class="links">
         <a href="dashboard.html" class="btn-app btn-dash"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 16v-4m5 4V8m5 8V5"/></svg><span class="label">บัญชีและสต๊อก</span><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
         <a href="dashboard.html?tab=verify" class="btn-app btn-verify"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H5a1 1 0 0 0-1 1v16h16V5q0-1-1-1h-3M9 2h6v5H9zm-1 12 3 3 5-6"/></svg><span class="label">ตรวจสอบการโอนเงิน</span><span class="bell-badge" id="menuSlipCount"></span><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
+        <a href="prices.html" class="btn-app btn-price"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4q0-1 1-1h8l9 9-9 9ZM8 8h.01"/></svg><span class="label">ราคาห้อง</span><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
         <a href="cafe-admin.html" class="btn-app btn-cafe"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h14v6a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6Zm14 1h2a3 3 0 0 1 0 6h-2M6 3v2m4-3v3m4-2v2"/></svg><span class="label">ออเดอร์ Cafe Khunnay</span><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
         <a href="management-assistant.html" class="btn-app btn-assistant"><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 3 2.5 7.5L20 13l-7.5 2.5L10 23l-2.5-7.5L0 13l7.5-2.5ZM19 1v6m-3-3h6"/></svg><span class="label">ผู้ช่วยบริหาร</span><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
         <button type="button" id="faceToggle" class="btn-app btn-face" hidden><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3m8 0h3a1 1 0 0 1 1 1v3m0 8v3a1 1 0 0 1-1 1h-3m-8 0H5a1 1 0 0 1-1-1v-3M9 9v1m6-1v1m-3 0v3h-1m-2 3q3 2 6 0"/></svg><span class="label">สแกนหน้าแทน PIN</span><span class="face-state" id="faceState">ปิด</span><svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
