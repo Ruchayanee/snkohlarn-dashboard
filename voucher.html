@@ -5,10 +5,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex">
     <title>E-Voucher | SN Kohlarn</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <!-- Tailwind มาจากเว็บนอก: เว็บนั้นช้า/ล่ม หน้าต้องไม่ขาว — ซ่อนหน้าไว้จนจัดรูปแบบเสร็จ หรือไม่เกิน 2.5 วินาที -->
+    <style id="cloak">body { visibility:hidden; }</style>
+    <script>
+        function uncloak() { var c = document.getElementById('cloak'); if (c) c.remove(); }
+        function tailwindReady(n) {
+            if (!n) document.head.appendChild(document.createElement('style')); // Tailwind เริ่มสร้าง CSS เมื่อหน้ามีการเปลี่ยนแปลงหลังโหลดเสร็จ
+            var done = [].some.call(document.querySelectorAll('style'), function (s) { return s.textContent.indexOf('--tw-') !== -1; });
+            if (done || n > 60) uncloak(); else requestAnimationFrame(function () { tailwindReady(n + 1); });
+        }
+        setTimeout(uncloak, 2500);
+    </script>
+    <script src="https://cdn.tailwindcss.com" async onload="tailwindReady(0)" onerror="uncloak()"></script>
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;700&display=swap');
         body {
             font-family: 'Sarabun', sans-serif;
             background: linear-gradient(135deg, #f8f5f2 0%, #d7ccc8 100%);
@@ -84,7 +95,7 @@
     <div id="voucher-content" class="relative shadow-2xl rounded-b-lg">
 
         <div class="text-center mb-5 border-b-2 border-slate-100 pb-4 flex flex-col items-center">
-            <img src="https://i.postimg.cc/zDw9HWXS/IMG-5036.jpg" alt="SN Kohlarn Logo" class="h-20 w-auto mb-2 rounded-lg shadow-sm" crossorigin="anonymous">
+            <img src="images/site/logo.jpg" alt="SN Kohlarn Logo" class="h-20 w-auto mb-2 rounded-lg shadow-sm" crossorigin="anonymous">
             <h1 class="text-3xl font-bold text-[#a68b6d] tracking-widest mb-1">SN KOH LARN</h1>
             <h2 class="text-lg text-slate-500 font-medium">ใบยืนยันการจองห้องพัก / Booking Confirmation</h2>
             <div id="v-bill-wrap" class="mt-3 inline-block bg-slate-800 text-white rounded-lg px-4 py-1 hidden">
@@ -291,6 +302,7 @@
             else if (action === 'download') executePDFDownload();
         }
         function executePDFDownload() {
+            if (typeof html2pdf !== 'function') { alert('ตัวสร้างไฟล์ PDF ยังโหลดไม่เสร็จ กรุณาลองอีกครั้งในอีกสักครู่ หรือกดปุ่มพิมพ์แทนนะคะ'); return; }
             const element = document.getElementById('voucher-content');
             element.classList.add('compact');
             const btnContainer = document.getElementById('btn-container');

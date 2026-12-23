@@ -4,11 +4,22 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ระบบบัญชี SN Kohlarn</title>
-    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <script src="sn-pin.js"></script>
-<script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<!-- Tailwind มาจากเว็บนอก: เว็บนั้นช้า/ล่ม หน้าต้องไม่ขาว — ซ่อนหน้าไว้จนจัดรูปแบบเสร็จ หรือไม่เกิน 2.5 วินาที -->
+    <style id="cloak">body { visibility:hidden; }</style>
+    <script>
+        function uncloak() { var c = document.getElementById('cloak'); if (c) c.remove(); }
+        function tailwindReady(n) {
+            if (!n) document.head.appendChild(document.createElement('style')); // Tailwind เริ่มสร้าง CSS เมื่อหน้ามีการเปลี่ยนแปลงหลังโหลดเสร็จ
+            var done = [].some.call(document.querySelectorAll('style'), function (s) { return s.textContent.indexOf('--tw-') !== -1; });
+            if (done || n > 60) uncloak(); else requestAnimationFrame(function () { tailwindReady(n + 1); });
+        }
+        setTimeout(uncloak, 2500);
+    </script>
+    <script src="https://cdn.tailwindcss.com" async onload="tailwindReady(0)" onerror="uncloak()"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
     <style>
         :root { --ink:#17283d; --navy:#172f48; --muted:#59697c; --cream:#f8f5f0; --edge:#d6d3cc; --line:#e8e1d7; --gold:#b68a4a; --green:#20715b; --blue:#2259a6; --danger:#aa433b; --shadow:0 4px 18px #17283d0a; }
         * { box-sizing:border-box; }

@@ -5,11 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Official Gallery | SN KOH LARN</title>
     
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Tailwind มาจากเว็บนอก: เว็บนั้นช้า/ล่ม หน้าต้องไม่ขาว — ซ่อนหน้าไว้จนจัดรูปแบบเสร็จ หรือไม่เกิน 2.5 วินาที -->
+    <style id="cloak">body { visibility:hidden; }</style>
+    <script>
+        function uncloak() { var c = document.getElementById('cloak'); if (c) c.remove(); }
+        function tailwindReady(n) {
+            if (!n) document.head.appendChild(document.createElement('style')); // Tailwind เริ่มสร้าง CSS เมื่อหน้ามีการเปลี่ยนแปลงหลังโหลดเสร็จ
+            var done = [].some.call(document.querySelectorAll('style'), function (s) { return s.textContent.indexOf('--tw-') !== -1; });
+            if (done || n > 60) uncloak(); else requestAnimationFrame(function () { tailwindReady(n + 1); });
+        }
+        setTimeout(uncloak, 2500);
+    </script>
+    <script src="https://cdn.tailwindcss.com" async onload="tailwindReady(0)" onerror="uncloak()"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet" media="print" onload="this.media='all'">
 
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@200;300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Kanit:wght@200;300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap');
 
         :root {
             --navy-primary: #1a365d;
