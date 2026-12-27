@@ -152,6 +152,13 @@
         .sum b { font-weight:600; }
         .sum .balance { flex-basis:100%; text-align:center; color:#99510d; }
         .qr-box { text-align:center; padding:16px; }
+        .tv-box { margin-top:12px; padding:14px 16px; border-radius:16px; background:white; box-shadow:var(--shadow); overflow-wrap:anywhere; }
+        .tv-box h4 { margin:0 0 4px; font-size:15px; font-weight:600; color:var(--navy); }
+        .tv-box .tv-state { font-size:14px; color:var(--muted); }
+        .tv-box .tv-state.ok { color:var(--green); }
+        .tv-box .tv-state.wait { color:#99510d; }
+        .tv-box .btn { width:100%; margin-top:10px; }
+        .tv-box .edit-link { margin-top:6px; }
         .qr-box img { display:block; margin:auto; width:230px; max-width:100%; image-rendering:pixelated; }
         .qr-box .acct { margin-top:6px; line-height:1.6; font-size:15px; overflow-wrap:anywhere; }
         .qr-box .hint { font-size:13px; color:var(--muted); margin-top:6px; }
@@ -223,6 +230,7 @@ const PAY_LABEL = { cash: 'เงินสด', qr: 'โอน/QR' };
 const PAY_OPTIONS = [['cash', '<svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v14H2ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM2 9q4 0 4-4m12 0q0 4 4 4M2 15q4 0 4 4m12 0q0-4 4-4"/></svg> เงินสด'], ['qr', '<svg class="sn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM6.5 6.5h.1m10.9 0h.1M6.5 17.5h.1M14 14h3v4h4m0-4v1m-7 3v3h3m4 0h.1"/></svg> QR พร้อมเพย์']];
 const MAP_TREES = [[86, 9], [90, 26], [62, 78], [80, 84], [16, 84], [38, 88], [89, 48], [88, 66]].map(([l, t]) => `<span class="tree" style="left:${l}%;top:${t}%;" aria-hidden="true"></span>`).join('');
 let day = null; let openKey = ''; let picks = {}; let qrSplit = false; let perRoom = false; let assign = {}; let activeRoom = '';
+let tv = null; let tvBusy = false; let tvErr = ''; let tvTimer = 0; let tvChecks = 0;
 
 function escapeHtml(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function money(n) { return '฿' + Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 2 }); }
@@ -390,6 +398,7 @@ function goPay() {
     // ห้องที่ชำระไปแล้วด้วยวิธีต่างกัน → เปิดแบบรายห้องให้เลย
     const b = currentBill(); perRoom = !!b && new Set(b.payRooms.filter(r => r.method).map(r => r.method)).size > 1;
     renderBill(); showStep(3);
+    tvErr = ''; if (b && tvCanShow(b)) tvLoad();
 }
 function renderBill() {
     const b = currentBill(); const p = document.getElementById('billPanel');
@@ -452,7 +461,61 @@ function renderBill() {
         <div class="sum"><span>ยอดทั้งบิล <b>${money(b.total)}</b></span><span>เงินสด <b>${money(sums.cash)}</b></span><span>โอน/QR <b>${money(sums.qr)}</b></span>${unpaid ? `<span class="balance">ค้างชำระ ${money(unpaid)}</span>` : ''}</div>
         ${qrHtml}
         ${changed ? `<button class="btn green wide" id="saveBtn" onclick="savePay()">💾 บันทึกการชำระเงิน</button>` : ''}
+        ${tvCanShow(b) ? `<div class="tv-box" id="tvBox">${tvInner(b)}</div>` : ''}
         <div class="nav-row"><button class="btn light" onclick="openRooms(openKey)">‹ ห้องพัก</button><button class="btn light" onclick="loadDay(day.date)">รายชื่อลูกค้า</button></div>`;
+}
+// ทีวีห้องพัก: สั่งให้เครื่อง POS ที่ร้านเปิดหน้าต้อนรับบนทีวีของห้อง (มือถือสั่งทีวีตรง ๆ ไม่ได้ — หลังบ้านเก็บคำสั่ง แล้วเครื่อง POS มารับทุกนาที)
+function tvCanShow(b) { return !!b && b.roomsTonight.length > 0 && todayKey() <= b.checkOut && todayKey() >= addDays(b.checkIn, -1); }
+function tvRoomWord(rooms) { return 'ห้อง ' + rooms.map(escapeHtml).join(', '); }
+function tvInner(b) {
+    const rooms = b.roomsTonight; const head = '<h4>📺 ทีวีห้องพัก</h4>';
+    if (tvErr) return head + `<div class="tv-state wait">${escapeHtml(tvErr)}</div><button class="btn light" onclick="tvLoad()">ลองใหม่</button>`;
+    if (!tv) return head + '<div class="tv-state">⏳ กำลังดูสถานะทีวี...</div>';
+    if (tv.enabled === false) return head + '<div class="tv-state">ระบบทีวีห้องพักปิดอยู่</div>';
+    const mine = rooms.filter(r => tv.rooms[r] && tv.rooms[r].groupKey === b.groupKey);
+    const shown = mine.filter(r => tv.rooms[r].shown); const waiting = mine.filter(r => !tv.rooms[r].shown);
+    let lines = '';
+    if (shown.length) lines += `<div class="tv-state ok">✅ ทีวี${tvRoomWord(shown)} ขึ้นหน้าต้อนรับแล้ว</div>`;
+    if (waiting.length) {
+        let why;
+        if (!tv.posSeen) why = 'เครื่อง POS ที่ร้านยังไม่ได้เปิดใช้ "ทีวีห้องพัก" — คำสั่งจะรออยู่จนกว่าจะเปิดใช้';
+        else if (!tv.posOnline) why = 'เครื่อง POS ที่ร้านยังไม่ได้รับคำสั่ง (ต้องเปิดแอป POS ค้างไว้และต่ออินเทอร์เน็ต)';
+        else {
+            const codes = waiting.map(r => tv.rooms[r].tv);
+            why = codes.includes('unpaired') ? 'ทีวีห้องนี้ยังไม่ได้ผูกกับเครื่อง POS (ตั้งที่เครื่อง POS → จัดการร้าน → ทีวีห้องพัก)'
+                : codes.includes('off') ? 'ทีวีปิดอยู่ — หน้าต้อนรับจะขึ้นเองเมื่อเปิดทีวี'
+                : codes.includes('error') ? 'เครื่อง POS ยังเปิดหน้าบนทีวีไม่ได้ — กำลังลองใหม่ทุกนาที'
+                : 'เครื่อง POS กำลังเปิดหน้าบนทีวี (ไม่เกิน 1–2 นาที)';
+        }
+        lines += `<div class="tv-state wait">⏳ ส่งคำสั่งถึง${tvRoomWord(waiting)} แล้ว · ${why}</div>`;
+    }
+    if (!mine.length) lines = `<div class="tv-state">ยังไม่ได้เปิดหน้าต้อนรับให้${tvRoomWord(rooms)}</div>`;
+    const label = tvBusy ? '⏳ กำลังส่งคำสั่ง...' : (mine.length ? 'เปิดหน้าต้อนรับอีกครั้ง' : 'เปิดหน้าต้อนรับบนทีวี ' + tvRoomWord(rooms));
+    return head + lines + `<button class="btn${mine.length ? ' light' : ''}" id="tvBtn" onclick="tvSend(true)"${tvBusy ? ' disabled' : ''}>${label}</button>`
+        + (mine.length && !tvBusy ? `<a class="edit-link" href="#" onclick="tvSend(false);return false;">ปิดหน้าต้อนรับของ${tvRoomWord(mine)} ›</a>` : '');
+}
+function tvRender() { const box = document.getElementById('tvBox'); const b = currentBill(); if (box && b) box.innerHTML = tvInner(b); }
+function tvWatch() {
+    clearTimeout(tvTimer);
+    const b = currentBill(); const box = document.getElementById('tvBox');
+    if (!b || !box || !tv || document.getElementById('step3').style.display === 'none') return;
+    const waiting = b.roomsTonight.some(r => tv.rooms[r] && tv.rooms[r].groupKey === b.groupKey && !tv.rooms[r].shown);
+    if (waiting && tvChecks < 24) tvTimer = setTimeout(() => { tvChecks++; tvLoad(true); }, 15000); // ดูซ้ำทุก 15 วิ ไม่เกิน 6 นาที
+}
+async function tvLoad(quiet) {
+    if (!quiet) { tvErr = ''; tvChecks = 0; tvRender(); }
+    try { tv = await callWithPin('roomTvStatus', {}); tvErr = ''; }
+    catch (e) { if (!quiet) { tv = null; tvErr = 'ดูสถานะทีวีไม่ได้: ' + e.message; } }
+    tvRender(); tvWatch();
+}
+async function tvSend(on) {
+    const b = currentBill(); if (!b || tvBusy) return;
+    const mine = tv ? b.roomsTonight.filter(r => tv.rooms[r] && tv.rooms[r].groupKey === b.groupKey) : [];
+    if (!on && !confirm('ปิดหน้าต้อนรับของ' + 'ห้อง ' + mine.join(', ') + '?\nทีวีจะกลับไปหน้ารอแขก (ถ้าทีวีเปิดอยู่)')) return;
+    tvBusy = true; tvErr = ''; tvRender();
+    try { tv = await callWithPin('roomTvSet', on ? { groupKey: b.groupKey, rooms: b.roomsTonight, on: true } : { rooms: mine, on: false }); tvChecks = 0; }
+    catch (e) { tvErr = (on ? 'ส่งคำสั่งไม่สำเร็จ: ' : 'ปิดไม่สำเร็จ: ') + e.message; }
+    tvBusy = false; tvRender(); tvWatch();
 }
 function setPick(room, m) { if (m === null) delete picks[room]; else picks[room] = m; renderBill(); }
 // เลือกรอบเดียว: ทุกห้องที่ยังไม่ชำระได้วิธีเดียวกัน (แตะซ้ำ = ยกเลิกการเลือก) ; ห้องที่ชำระแล้วไม่ถูกแตะ
