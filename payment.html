@@ -489,7 +489,9 @@ function tvInner(b) {
         }
         lines += `<div class="tv-state wait">⏳ ส่งคำสั่งถึง${tvRoomWord(waiting)} แล้ว · ${why}</div>`;
     }
-    if (!mine.length) lines = `<div class="tv-state">ยังไม่ได้เปิดหน้าต้อนรับให้${tvRoomWord(rooms)}</div>`;
+    // หลังบ้านสั่งเปิดเองเมื่อบันทึกรับเงินค่าห้อง/ค่าประกันในวันที่แขกพักอยู่ (วันเข้า ≤ วันนี้ < วันออก) — ปุ่มด้านล่างยังกดเองได้
+    const auto = todayKey() >= b.checkIn && todayKey() < b.checkOut;
+    if (!mine.length) lines = `<div class="tv-state">ยังไม่ได้เปิดหน้าต้อนรับให้${tvRoomWord(rooms)}${auto ? ' · จะเปิดเองเมื่อบันทึกรับเงินของห้อง' : ''}</div>`;
     const label = tvBusy ? '⏳ กำลังส่งคำสั่ง...' : (mine.length ? 'เปิดหน้าต้อนรับอีกครั้ง' : 'เปิดหน้าต้อนรับบนทีวี ' + tvRoomWord(rooms));
     return head + lines + `<button class="btn${mine.length ? ' light' : ''}" id="tvBtn" onclick="tvSend(true)"${tvBusy ? ' disabled' : ''}>${label}</button>`
         + (mine.length && !tvBusy ? `<a class="edit-link" href="#" onclick="tvSend(false);return false;">ปิดหน้าต้อนรับของ${tvRoomWord(mine)} ›</a>` : '');
