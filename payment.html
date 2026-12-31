@@ -129,6 +129,7 @@
         .mode-link > *, .qr-mode .opt { display:grid; place-items:center; text-align:center; flex:1; font-weight:500; border:0; border-radius:10px; padding:8px 4px; min-height:44px; font-size:15px; color:var(--muted); text-decoration:none; background:none; }
         .mode-link span, .qr-mode .opt.on { background:white; color:var(--navy); box-shadow:0 1px 4px #17283d0e; }
         .edit-link { display:block; width:fit-content; margin-top:10px; padding:8px 0; font-size:14px; color:var(--blue); }
+        .forfeit-link { color:#b3261e; }
         .pay-row, .pay-line { padding:12px 0; border-bottom:1px solid var(--line); }
         .pay-line { display:flex; justify-content:space-between; gap:10px; align-items:center; }
         .pay-line b, .pay-room { font-weight:600; }
@@ -462,6 +463,7 @@ function renderBill() {
         ${qrHtml}
         ${changed ? `<button class="btn green wide" id="saveBtn" onclick="savePay()">💾 บันทึกการชำระเงิน</button>` : ''}
         ${tvCanShow(b) ? `<div class="tv-box" id="tvBox">${tvInner(b)}</div>` : ''}
+        ${!b.walkin && !changed && b.payRooms.every(r => !r.method) ? `<a class="edit-link forfeit-link" href="#" onclick="forfeitBill();return false;">🚫 ลูกค้ายกเลิก · ยึดค่าประกันเป็นรายได้ ›</a>` : ''}
         <div class="nav-row"><button class="btn light" onclick="openRooms(openKey)">‹ ห้องพัก</button><button class="btn light" onclick="loadDay(day.date)">รายชื่อลูกค้า</button></div>`;
 }
 // ทีวีห้องพัก: สั่งให้เครื่อง POS ที่ร้านเปิดหน้าต้อนรับบนทีวีของห้อง (มือถือสั่งทีวีตรง ๆ ไม่ได้ — หลังบ้านเก็บคำสั่ง แล้วเครื่อง POS มารับทุกนาที)
@@ -539,6 +541,21 @@ async function showQr(amount, boxId, label) {
         box.innerHTML = img + `<div class="acct">${escapeHtml(label || '')}<br><b>ยอด ${money(res.amount)}</b><br>พร้อมเพย์ ${escapeHtml(res.promptPayId)}<br>${escapeHtml(res.accountName)}</div>
             <div class="hint">ให้ลูกค้าสแกนด้วยแอปธนาคาร · ตรวจยอดเข้าในแอปธนาคารก่อนกดบันทึก</div>`;
     } catch (e) { box.innerHTML = '<div class="err">' + escapeHtml(e.message) + '</div>'; }
+}
+// ลูกค้ายกเลิก (ไม่ได้จ่ายค่าห้อง) → ยกเลิกบิล + บันทึกค่าประกันที่ยึดเป็นรายได้ของวันเข้าพัก (หลังบ้าน cancelBillForfeit)
+async function forfeitBill() {
+    const b = currentBill(); if (!b) return;
+    const def = b.deposit && b.deposit.amount ? Number(b.deposit.amount) : 1000 * b.payRooms.length;
+    const raw = prompt(`🚫 ลูกค้ายกเลิก: ${b.name}\nห้อง ${b.payRooms.map(r => r.room).join(', ')} · ${thaiDate(b.checkIn)} – ${thaiDate(b.checkOut)}\n\nยอดค่าประกันที่ยึดเป็นรายได้ (บาท):`, String(def));
+    if (raw === null) return;
+    const amount = Number(String(raw).replace(/[,\s฿]/g, ''));
+    if (!Number.isInteger(amount) || amount <= 0) { alert('⚠️ ใส่ยอดเป็นจำนวนเต็มบาท เช่น ' + def); return; }
+    if (!confirm(`ยืนยัน?\n• ยกเลิกบิล ${b.name} (ห้องว่างคืน ค่าห้องไม่นับเป็นรายได้)\n• บันทึกรายได้ "ยึดค่าประกัน" ${money(amount)} ในวันที่ ${thaiDate(b.checkIn)}`)) return;
+    try {
+        await callWithPin('cancelBillForfeit', { groupKey: b.groupKey, amount });
+        alert(`✅ ยกเลิกบิลแล้ว และบันทึกรายได้ยึดค่าประกัน ${money(amount)}`);
+        await loadDay(day.date);
+    } catch (e) { alert('ทำรายการไม่สำเร็จ: ' + e.message); }
 }
 async function savePay() {
     const b = currentBill(); if (!b) return;

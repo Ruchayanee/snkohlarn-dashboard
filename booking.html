@@ -712,7 +712,7 @@ async function loadBookings(){
                 <div style="display:flex; gap:10px; margin-top:10px;">
                     ${payBtn}
                     <button class="btn-edit-card" onclick="editBooking(decodeURIComponent('${groupKey}'), decodeURIComponent('${name}'), decodeURIComponent('${contact}'), decodeURIComponent('${lineName}'))">✏️ แก้ไข</button>
-                    <button class="btn-delete-card" onclick="cancelBooking(decodeURIComponent('${groupKey}'), decodeURIComponent('${name}'))">🗑️ ยกเลิก</button>
+                    <button class="btn-delete-card" onclick="cancelBooking(decodeURIComponent('${groupKey}'), decodeURIComponent('${name}'), ${canPay && item.payRooms.every(r => !r.method) ? item.payRooms.length : 0})">🗑️ ยกเลิก</button>
                 </div>
             </div>`;
         }).join('');
@@ -836,9 +836,25 @@ function editBooking(groupKey, custName, contact, lineName) {
     fetchBookedRooms();
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
-async function cancelBooking(groupKey, custName) {
+// forfeitRooms > 0 = บิลที่ยังไม่ได้รับเงินค่าห้อง → ถามว่ายึดค่าประกันเป็นรายได้ไหม (หลังบ้าน cancelBillForfeit)
+async function cancelBooking(groupKey, custName, forfeitRooms) {
     if(!confirm(`⚠️ ยืนยันยกเลิกบิล ${custName}?`)) return;
+    let forfeit = 0;
+    if (forfeitRooms > 0 && confirm(`💰 รีสอร์ตยึดค่าประกันของบิลนี้เป็นรายได้ไหม?\n\nตกลง = ยึดค่าประกัน (บันทึกเป็นรายได้ของวันเข้าพัก)\nยกเลิก = ไม่ยึด (คืนเงิน หรือไม่มีค่าประกัน)`)) {
+        const raw = prompt('ยอดค่าประกันที่ยึด (บาท):', String(1000 * forfeitRooms));
+        if (raw === null) return;
+        forfeit = Number(String(raw).replace(/[,\s฿]/g, ''));
+        if (!Number.isInteger(forfeit) || forfeit <= 0) { alert('⚠️ ใส่ยอดเป็นจำนวนเต็มบาท เช่น ' + (1000 * forfeitRooms)); return; }
+    }
     if(!await getAdminPin(false)){ alert('⚠️ ต้องใส่ PIN แอดมินก่อนยกเลิกบิล'); return; }
+    if (forfeit) {
+        callWithAdminPin('cancelBillForfeit', { groupKey, amount: forfeit }).then(res => {
+            if (isBackendError(res)) throw new Error(res && (res.message || res.error) || 'หลังบ้านไม่ยืนยันการยกเลิก');
+            alert('✅ ยกเลิกบิลแล้ว และบันทึกรายได้ยึดค่าประกัน ฿' + forfeit.toLocaleString());
+            loadBookings();
+        }).catch(err => alert('ยกเลิกบิลไม่สำเร็จ: ' + err.message));
+        return;
+    }
     callWithAdminPin('cancelBookingRecords', { groupKey }).then(res => {
         if (res && res.code === 'STALE_BOOKING_LIST') { alert('⚠️ ' + res.message); loadBookings(); return; }
         if (isBackendError(res)) throw new Error(res && (res.message || res.error) || 'หลังบ้านไม่ยืนยันการยกเลิก');
